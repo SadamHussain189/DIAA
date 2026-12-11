@@ -1,0 +1,441 @@
+{
+ "env": {
+  "gpu": "NVIDIA GeForce RTX 3060",
+  "torch": "2.15.0+cu132",
+  "ultralytics": "8.4.226",
+  "python": "3.12.3",
+  "imgsz": 640,
+  "seed": 0,
+  "conf": 0.001,
+  "iou": 0.7,
+  "batch": 16
+ },
+ "results": [
+  {
+   "model": "YOLO-World-v2-S",
+   "set": "bdd_d1_day_clear_val",
+   "mAP50": 28.12,
+   "mAP50_95": 16.54,
+   "per_class_AP50": {
+    "person": 44.73,
+    "rider": 10.18,
+    "car": 55.13,
+    "truck": 34.57,
+    "bus": 34.91,
+    "train": 2.17,
+    "motorcycle": 23.76,
+    "bicycle": 23.76,
+    "traffic light": 22.71,
+    "traffic sign": 29.31
+   },
+   "n_images": 1764,
+   "eval_seconds": 14.6,
+   "fps_b1_fp16": 40.6
+  },
+  {
+   "model": "YOLO-World-v2-S",
+   "set": "bdd_d1_day_clear_city_val",
+   "mAP50": 32.33,
+   "mAP50_95": 19.02,
+   "per_class_AP50": {
+    "person": 47.15,
+    "rider": 12.72,
+    "car": 56.16,
+    "truck": 38.6,
+    "bus": 34.07,
+    "motorcycle": 26.85,
+    "bicycle": 25.74,
+    "traffic light": 22.83,
+    "traffic sign": 26.82
+   },
+   "n_images": 933,
+   "eval_seconds": 23.9,
+   "fps_b1_fp16": 34.0
+  },
+  {
+   "model": "YOLO-World-v2-S",
+   "set": "bdd_d2_night_val",
+   "mAP50": 21.78,
+   "mAP50_95": 12.16,
+   "per_class_AP50": {
+    "person": 33.56,
+    "rider": 6.96,
+    "car": 41.69,
+    "truck": 26.33,
+    "bus": 26.97,
+    "train": 0.02,
+    "motorcycle": 17.48,
+    "bicycle": 25.45,
+    "traffic light": 9.91,
+    "traffic sign": 29.49
+   },
+   "n_images": 3929,
+   "eval_seconds": 26.3,
+   "fps_b1_fp16": 40.6
+  },
+  {
+   "model": "YOLO-World-v2-S",
+   "set": "bdd_d3_rain_val",
+   "mAP50": 29.04,
+   "mAP50_95": 16.79,
+   "per_class_AP50": {
+    "person": 43.45,
+    "rider": 12.19,
+    "car": 57.94,
+    "truck": 36.97,
+    "bus": 33.67,
+    "train": 1.4,
+    "motorcycle": 22.4,
+    "bicycle": 34.29,
+    "traffic light": 20.11,
+    "traffic sign": 27.93
+   },
+   "n_images": 1672,
+   "eval_seconds": 12.2,
+   "fps_b1_fp16": 40.6
+  },
+  {
+   "model": "YOLO-World-v2-S",
+   "set": "bdd_d4_day_clear_highway_val",
+   "mAP50": 25.03,
+   "mAP50_95": 15.25,
+   "per_class_AP50": {
+    "person": 27.57,
+    "rider": 1.96,
+    "car": 51.11,
+    "truck": 28.96,
+    "bus": 38.91,
+    "train": 3.99,
+    "motorcycle": 22.33,
+    "bicycle": 16.52,
+    "traffic light": 25.35,
+    "traffic sign": 33.67
+   },
+   "n_images": 514,
+   "eval_seconds": 6.6,
+   "fps_b1_fp16": 34.0
+  },
+  {
+   "model": "YOLO-World-v2-S",
+   "set": "cityscapes_val",
+   "mAP50": 31.66,
+   "mAP50_95": 19.51,
+   "per_class_AP50": {
+    "person": 33.73,
+    "rider": 24.41,
+    "car": 57.12,
+    "truck": 27.38,
+    "bus": 42.71,
+    "train": 20.45,
+    "motorcycle": 15.29,
+    "bicycle": 32.14
+   },
+   "n_images": 500,
+   "eval_seconds": 6.9,
+   "fps_b1_fp16": 40.6
+  },
+  {
+   "model": "YOLO-World-v2-S",
+   "set": "foggy_cityscapes_b002_val",
+   "mAP50": 25.5,
+   "mAP50_95": 16.99,
+   "per_class_AP50": {
+    "person": 27.16,
+    "rider": 25.42,
+    "car": 47.58,
+    "truck": 27.1,
+    "bus": 34.68,
+    "train": 6.23,
+    "motorcycle": 10.51,
+    "bicycle": 25.36
+   },
+   "n_images": 500,
+   "eval_seconds": 6.4,
+   "fps_b1_fp16": 40.6
+  },
+  {
+   "model": "YOLO-World-v2-L",
+   "set": "bdd_d1_day_clear_val",
+   "mAP50": 37.62,
+   "mAP50_95": 22.78,
+   "per_class_AP50": {
+    "person": 51.61,
+    "rider": 10.38,
+    "car": 60.23,
+    "truck": 44.51,
+    "bus": 46.56,
+    "train": 8.5,
+    "motorcycle": 41.73,
+    "bicycle": 33.12,
+    "traffic light": 37.4,
+    "traffic sign": 42.18
+   },
+   "n_images": 1764,
+   "eval_seconds": 25.7,
+   "fps_b1_fp16": 28.2
+  },
+  {
+   "model": "YOLO-World-v2-L",
+   "set": "bdd_d1_day_clear_city_val",
+   "mAP50": 42.69,
+   "mAP50_95": 25.47,
+   "per_class_AP50": {
+    "person": 53.99,
+    "rider": 11.53,
+    "car": 60.85,
+    "truck": 47.62,
+    "bus": 46.02,
+    "motorcycle": 50.85,
+    "bicycle": 34.63,
+    "traffic light": 38.32,
+    "traffic sign": 40.35
+   },
+   "n_images": 933,
+   "eval_seconds": 12.2,
+   "fps_b1_fp16": 30.9
+  },
+  {
+   "model": "YOLO-World-v2-L",
+   "set": "bdd_d2_night_val",
+   "mAP50": 30.1,
+   "mAP50_95": 17.65,
+   "per_class_AP50": {
+    "person": 42.77,
+    "rider": 6.28,
+    "car": 49.73,
+    "truck": 38.38,
+    "bus": 38.59,
+    "train": 0.43,
+    "motorcycle": 31.62,
+    "bicycle": 36.24,
+    "traffic light": 15.05,
+    "traffic sign": 41.96
+   },
+   "n_images": 3929,
+   "eval_seconds": 48.8,
+   "fps_b1_fp16": 28.2
+  },
+  {
+   "model": "YOLO-World-v2-L",
+   "set": "bdd_d3_rain_val",
+   "mAP50": 39.15,
+   "mAP50_95": 23.65,
+   "per_class_AP50": {
+    "person": 51.83,
+    "rider": 8.27,
+    "car": 63.17,
+    "truck": 48.46,
+    "bus": 43.96,
+    "train": 25.25,
+    "motorcycle": 33.72,
+    "bicycle": 42.67,
+    "traffic light": 33.26,
+    "traffic sign": 40.91
+   },
+   "n_images": 1672,
+   "eval_seconds": 22.0,
+   "fps_b1_fp16": 28.2
+  },
+  {
+   "model": "YOLO-World-v2-L",
+   "set": "bdd_d4_day_clear_highway_val",
+   "mAP50": 35.52,
+   "mAP50_95": 22.05,
+   "per_class_AP50": {
+    "person": 34.8,
+    "rider": 5.58,
+    "car": 57.05,
+    "truck": 40.92,
+    "bus": 50.52,
+    "train": 25.48,
+    "motorcycle": 28.38,
+    "bicycle": 29.5,
+    "traffic light": 37.65,
+    "traffic sign": 45.31
+   },
+   "n_images": 514,
+   "eval_seconds": 7.1,
+   "fps_b1_fp16": 30.9
+  },
+  {
+   "model": "YOLO-World-v2-L",
+   "set": "cityscapes_val",
+   "mAP50": 42.81,
+   "mAP50_95": 27.32,
+   "per_class_AP50": {
+    "person": 43.17,
+    "rider": 22.71,
+    "car": 64.59,
+    "truck": 35.4,
+    "bus": 57.5,
+    "train": 40.79,
+    "motorcycle": 34.16,
+    "bicycle": 44.17
+   },
+   "n_images": 500,
+   "eval_seconds": 8.5,
+   "fps_b1_fp16": 28.2
+  },
+  {
+   "model": "YOLO-World-v2-L",
+   "set": "foggy_cityscapes_b002_val",
+   "mAP50": 35.42,
+   "mAP50_95": 23.22,
+   "per_class_AP50": {
+    "person": 35.41,
+    "rider": 25.12,
+    "car": 53.39,
+    "truck": 32.13,
+    "bus": 43.29,
+    "train": 35.72,
+    "motorcycle": 20.96,
+    "bicycle": 37.38
+   },
+   "n_images": 500,
+   "eval_seconds": 9.0,
+   "fps_b1_fp16": 28.2
+  },
+  {
+   "model": "YOLO-World-v2-X",
+   "set": "bdd_d1_day_clear_val",
+   "mAP50": 39.74,
+   "mAP50_95": 23.83,
+   "per_class_AP50": {
+    "person": 52.12,
+    "rider": 11.11,
+    "car": 60.61,
+    "truck": 46.74,
+    "bus": 50.96,
+    "train": 10.24,
+    "motorcycle": 48.36,
+    "bicycle": 35.6,
+    "traffic light": 38.14,
+    "traffic sign": 43.53
+   },
+   "n_images": 1764,
+   "eval_seconds": 33.0,
+   "fps_b1_fp16": 30.3
+  },
+  {
+   "model": "YOLO-World-v2-X",
+   "set": "bdd_d1_day_clear_city_val",
+   "mAP50": 44.51,
+   "mAP50_95": 26.29,
+   "per_class_AP50": {
+    "person": 54.41,
+    "rider": 12.0,
+    "car": 60.94,
+    "truck": 50.05,
+    "bus": 48.93,
+    "motorcycle": 54.91,
+    "bicycle": 37.81,
+    "traffic light": 39.45,
+    "traffic sign": 42.07
+   },
+   "n_images": 933,
+   "eval_seconds": 16.8,
+   "fps_b1_fp16": 31.9
+  },
+  {
+   "model": "YOLO-World-v2-X",
+   "set": "bdd_d2_night_val",
+   "mAP50": 31.4,
+   "mAP50_95": 18.4,
+   "per_class_AP50": {
+    "person": 43.83,
+    "rider": 7.22,
+    "car": 49.02,
+    "truck": 41.83,
+    "bus": 40.16,
+    "train": 0.0,
+    "motorcycle": 35.68,
+    "bicycle": 35.62,
+    "traffic light": 17.73,
+    "traffic sign": 42.86
+   },
+   "n_images": 3929,
+   "eval_seconds": 68.7,
+   "fps_b1_fp16": 30.3
+  },
+  {
+   "model": "YOLO-World-v2-X",
+   "set": "bdd_d3_rain_val",
+   "mAP50": 42.95,
+   "mAP50_95": 26.7,
+   "per_class_AP50": {
+    "person": 51.25,
+    "rider": 10.63,
+    "car": 63.7,
+    "truck": 50.49,
+    "bus": 47.82,
+    "train": 50.5,
+    "motorcycle": 34.86,
+    "bicycle": 42.3,
+    "traffic light": 35.3,
+    "traffic sign": 42.64
+   },
+   "n_images": 1672,
+   "eval_seconds": 29.9,
+   "fps_b1_fp16": 30.3
+  },
+  {
+   "model": "YOLO-World-v2-X",
+   "set": "bdd_d4_day_clear_highway_val",
+   "mAP50": 36.09,
+   "mAP50_95": 22.4,
+   "per_class_AP50": {
+    "person": 34.58,
+    "rider": 8.77,
+    "car": 58.06,
+    "truck": 42.7,
+    "bus": 56.83,
+    "train": 13.0,
+    "motorcycle": 35.78,
+    "bicycle": 27.29,
+    "traffic light": 38.03,
+    "traffic sign": 45.89
+   },
+   "n_images": 514,
+   "eval_seconds": 9.6,
+   "fps_b1_fp16": 31.9
+  },
+  {
+   "model": "YOLO-World-v2-X",
+   "set": "cityscapes_val",
+   "mAP50": 43.66,
+   "mAP50_95": 28.17,
+   "per_class_AP50": {
+    "person": 44.47,
+    "rider": 22.78,
+    "car": 65.53,
+    "truck": 37.19,
+    "bus": 61.41,
+    "train": 35.56,
+    "motorcycle": 36.25,
+    "bicycle": 46.1
+   },
+   "n_images": 500,
+   "eval_seconds": 10.6,
+   "fps_b1_fp16": 30.3
+  },
+  {
+   "model": "YOLO-World-v2-X",
+   "set": "foggy_cityscapes_b002_val",
+   "mAP50": 35.96,
+   "mAP50_95": 23.91,
+   "per_class_AP50": {
+    "person": 36.91,
+    "rider": 21.49,
+    "car": 55.17,
+    "truck": 35.32,
+    "bus": 46.55,
+    "train": 30.18,
+    "motorcycle": 23.3,
+    "bicycle": 38.72
+   },
+   "n_images": 500,
+   "eval_seconds": 10.9,
+   "fps_b1_fp16": 30.3
+  }
+ ]
+}

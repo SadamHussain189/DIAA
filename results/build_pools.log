@@ -1,0 +1,11 @@
+D1 day/clear city street
+  bdd_d1_day_clear_city_dev: 500 images, 10737 boxes, 0 empty
+  bdd_d1_day_clear_city_pool: 6147 images, 134127 boxes, 0 empty
+bdd_d2_night_pool
+  bdd_d2_night_pool: 28028 images, 458671 boxes, 0 empty
+bdd_d4_day_clear_highway_pool
+  bdd_d4_day_clear_highway_pool: 3582 images, 57673 boxes, 0 empty
+D3 Foggy Cityscapes beta=0.02 (train)
+  foggy_cityscapes_b002_pool: 2975 images, 51961 boxes, 10 empty
+overlap checks: ALL ZERO
+saved /home/devops/devops/sadam/DIAA/configs/splits/pools_summary.json

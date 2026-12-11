@@ -1,0 +1,54 @@
+{
+ "model": "YOLO-World-v2-L",
+ "imgsz": 640,
+ "results": [
+  {
+   "condition": "day_clear",
+   "n_images": 1764,
+   "mAP50": 37.62,
+   "mAP50_95": 22.78
+  },
+  {
+   "condition": "day_overcast",
+   "n_images": 1039,
+   "mAP50": 46.53,
+   "mAP50_95": 30.14
+  },
+  {
+   "condition": "day_rainy",
+   "n_images": 396,
+   "mAP50": 42.06,
+   "mAP50_95": 25.67
+  },
+  {
+   "condition": "day_snowy",
+   "n_images": 422,
+   "mAP50": 36.29,
+   "mAP50_95": 21.64
+  },
+  {
+   "condition": "day_foggy",
+   "n_images": 5,
+   "mAP50": 54.95,
+   "mAP50_95": 29.42
+  },
+  {
+   "condition": "dawn_dusk_any",
+   "n_images": 778,
+   "mAP50": 34.24,
+   "mAP50_95": 19.58
+  },
+  {
+   "condition": "night_clear",
+   "n_images": 3274,
+   "mAP50": 29.66,
+   "mAP50_95": 17.21
+  },
+  {
+   "condition": "night_rainy",
+   "n_images": 286,
+   "mAP50": 32.92,
+   "mAP50_95": 21.26
+  }
+ ]
+}

@@ -1,0 +1,140 @@
+{
+ "seed": 0,
+ "dev_n": 500,
+ "min_box_side_px": 2.0,
+ "budgets_pct": [
+  2,
+  5,
+  8,
+  10
+ ],
+ "bdd_d1_day_clear_city_dev": {
+  "images": 500,
+  "boxes": 10737,
+  "empty_images": 0,
+  "class_boxes": {
+   "person": 1139,
+   "rider": 62,
+   "car": 5561,
+   "truck": 353,
+   "bus": 123,
+   "train": 1,
+   "motorcycle": 40,
+   "bicycle": 74,
+   "traffic light": 1521,
+   "traffic sign": 1863
+  }
+ },
+ "bdd_d1_day_clear_city_pool": {
+  "images": 6147,
+  "boxes": 134127,
+  "empty_images": 0,
+  "class_boxes": {
+   "person": 13271,
+   "rider": 888,
+   "car": 69389,
+   "truck": 4035,
+   "bus": 1743,
+   "train": 23,
+   "motorcycle": 652,
+   "bicycle": 1246,
+   "traffic light": 19038,
+   "traffic sign": 23842
+  },
+  "budgets": {
+   "2%": 123,
+   "5%": 307,
+   "8%": 492,
+   "10%": 615
+  }
+ },
+ "bdd_d2_night_pool": {
+  "images": 28028,
+  "boxes": 458671,
+  "empty_images": 0,
+  "class_boxes": {
+   "person": 18909,
+   "rider": 868,
+   "car": 255377,
+   "truck": 5332,
+   "bus": 2228,
+   "train": 30,
+   "motorcycle": 674,
+   "bicycle": 1548,
+   "traffic light": 84287,
+   "traffic sign": 89418
+  },
+  "budgets": {
+   "2%": 561,
+   "5%": 1401,
+   "8%": 2242,
+   "10%": 2803
+  }
+ },
+ "bdd_d4_day_clear_highway_pool": {
+  "images": 3582,
+  "boxes": 57673,
+  "empty_images": 0,
+  "class_boxes": {
+   "person": 933,
+   "rider": 142,
+   "car": 37298,
+   "truck": 2251,
+   "bus": 662,
+   "train": 8,
+   "motorcycle": 93,
+   "bicycle": 135,
+   "traffic light": 3009,
+   "traffic sign": 13142
+  },
+  "budgets": {
+   "2%": 72,
+   "5%": 179,
+   "8%": 287,
+   "10%": 358
+  }
+ },
+ "foggy_cityscapes_b002_pool": {
+  "images": 2975,
+  "boxes": 51961,
+  "empty_images": 10,
+  "class_boxes": {
+   "person": 17890,
+   "rider": 1754,
+   "car": 26900,
+   "truck": 482,
+   "bus": 379,
+   "train": 168,
+   "motorcycle": 735,
+   "bicycle": 3653
+  },
+  "budgets": {
+   "2%": 60,
+   "5%": 149,
+   "8%": 238,
+   "10%": 298
+  }
+ },
+ "overlap_checks": {
+  "bdd_d1_day_clear_city_dev & bdd_d1_day_clear_city_pool": 0,
+  "bdd_d1_day_clear_city_dev & bdd_d2_night_pool": 0,
+  "bdd_d1_day_clear_city_dev & bdd_d4_day_clear_highway_pool": 0,
+  "bdd_d1_day_clear_city_dev & foggy_cityscapes_b002_pool": 0,
+  "bdd_d1_day_clear_city_dev & bdd_val": 0,
+  "bdd_d1_day_clear_city_dev & cityscapes_val": 0,
+  "bdd_d1_day_clear_city_pool & bdd_d2_night_pool": 0,
+  "bdd_d1_day_clear_city_pool & bdd_d4_day_clear_highway_pool": 0,
+  "bdd_d1_day_clear_city_pool & foggy_cityscapes_b002_pool": 0,
+  "bdd_d1_day_clear_city_pool & bdd_val": 0,
+  "bdd_d1_day_clear_city_pool & cityscapes_val": 0,
+  "bdd_d2_night_pool & bdd_d4_day_clear_highway_pool": 0,
+  "bdd_d2_night_pool & foggy_cityscapes_b002_pool": 0,
+  "bdd_d2_night_pool & bdd_val": 0,
+  "bdd_d2_night_pool & cityscapes_val": 0,
+  "bdd_d4_day_clear_highway_pool & foggy_cityscapes_b002_pool": 0,
+  "bdd_d4_day_clear_highway_pool & bdd_val": 0,
+  "bdd_d4_day_clear_highway_pool & cityscapes_val": 0,
+  "foggy_cityscapes_b002_pool & bdd_val": 0,
+  "foggy_cityscapes_b002_pool & cityscapes_val": 0
+ }
+}

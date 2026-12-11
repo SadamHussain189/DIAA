@@ -1,0 +1,30 @@
+{
+ "gpu": "NVIDIA GeForce RTX 3060",
+ "setting": "FP16, fused, 640x640, forward pass only (no decode/NMS); b1 = latency, b16 = GPU throughput",
+ "results": [
+  {
+   "model": "YOLO-World-v2-S",
+   "b1_ms": 16.61,
+   "b1_fps": 60.2,
+   "b16_ms_per_img": 3.34,
+   "b16_img_per_s": 299.0,
+   "params_M": 12.7
+  },
+  {
+   "model": "YOLO-World-v2-L",
+   "b1_ms": 23.25,
+   "b1_fps": 43.0,
+   "b16_ms_per_img": 12.39,
+   "b16_img_per_s": 80.7,
+   "params_M": 46.8
+  },
+  {
+   "model": "YOLO-World-v2-X",
+   "b1_ms": 23.87,
+   "b1_fps": 41.9,
+   "b16_ms_per_img": 21.18,
+   "b16_img_per_s": 47.2,
+   "params_M": 72.9
+  }
+ ]
+}

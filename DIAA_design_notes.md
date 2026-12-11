@@ -279,7 +279,8 @@ references, appendix (Overleaf, GitHub, README, timeline breakdown). No screensh
 - **Git (11 Dec 2026):** GitHub repo `SadamHussain189/DIAA` (origin/main), to be kept **private** (supervisor added as
   collaborator when needed; public only after publication). The user commits and pushes after each phase (not Claude).
   `.gitignore` excludes data/weights symlinks, runs/, model files, ALL images/videos (except `docs/defence/slides_build/icons/`),
-  archives, `_backup/` folders, caches and secrets. `requirements.txt` pins the `.venv` versions. `README.md` skeleton
+  archives, `_backup/` folders, caches, secrets, `*.pdf` / `*.pptx` / `*.png`, and `results/reproduced/**/*.log`
+  (PPAL / E²OAL run logs stay local, user 11 Dec). Result JSONs and our own run logs ARE tracked (user un-ignored `*.json` / `*log`). `requirements.txt` pins the `.venv` versions. `README.md` skeleton
   (status, domains, layout, setup, reproduce, results, references) is updated at the end of every phase.
   Prep guide/deck work paused 11 Dec. Phase 1 data work DONE 11 Dec (pools built, §2); next = Phase 2 (LoRA on heads + FPS). **Deck to-do when resumed:** slide 4 "< 4 px" → "< 2 px"; switch D1 to city street, add D4 highway, update
   night gap and all D1-based numbers/plots (§2, §12).
@@ -349,6 +350,9 @@ references, appendix (Overleaf, GitHub, README, timeline breakdown). No screensh
   results (re-running one model keeps the others). `.venv` created (torch 2.15 cu132, ultralytics 8.4.226, peft, python-pptx).
 
 ## 12. Change log (what changed and why; newest first — add an entry for EVERY decision/change)
+- **11 Dec 2026 — Git: result JSONs and our own logs now tracked; PPAL / E²OAL logs kept local.** User commented out the
+  `*.json` / `*log` ignore rules (Phase 1 commit had left out zero_shot.json per-class AP, latency, weather breakdown,
+  pools_summary, run logs; ~2 MB, all regenerable) and asked to keep `results/reproduced/**/*.log` out of GitHub.
 - **11 Dec 2026 — Training pools built; dev split from D1 only (500 img, seed 0); D2/D3/D4 pool = whole train split.**
   Why D1-only dev: a labeled dev set in every domain (e.g. 500 img when D4's 2% budget is 72) would hide the real label
   cost and invite reviewer criticism; no dev set at all would mean guessing settings. Tuning once on the source domain and

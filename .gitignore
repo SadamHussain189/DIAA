@@ -110,5 +110,7 @@ credentials*.json
 *.pdf
 *.pptx
 *.png
-*.json
-*log
+# *.json
+# *log
+# ---- reproduced baselines (PPAL, E2OAL): keep logs local, not in GitHub ----
+results/reproduced/**/*.log
