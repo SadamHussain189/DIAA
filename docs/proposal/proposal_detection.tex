@@ -1,0 +1,596 @@
+\documentclass[11pt,a4paper]{article}
+
+% ---------- PACKAGES ----------
+\usepackage[margin=1in]{geometry}
+\usepackage{xcolor}
+\usepackage{titlesec}
+\usepackage{enumitem}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{colortbl}
+\usepackage{hyperref}
+\usepackage{amsmath}
+\usepackage{fancyhdr}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta, positioning}
+\usepackage{parskip}
+
+% ---------- COLORS ----------
+\definecolor{navy}{HTML}{1F3864}
+\definecolor{accent}{HTML}{2E75B6}
+\definecolor{corecolor}{HTML}{2E7D32}
+\definecolor{stretchcolor}{HTML}{B26A00}
+\definecolor{lightgrey}{HTML}{F2F2F2}
+\definecolor{lightgreen}{HTML}{E8F5E9}
+\definecolor{lightamber}{HTML}{FFF3E0}
+\definecolor{headergrey}{HTML}{555555}
+
+% ---------- SECTION STYLE ----------
+\titleformat{\section}
+  {\Large\bfseries\color{navy}}
+  {\thesection.}{0.5em}{}
+  [{\color{navy}\titlerule[1pt]}]
+\titlespacing{\section}{0pt}{18pt}{10pt}
+
+\titleformat{\subsection}
+  {\large\bfseries\color{accent}}
+  {\thesubsection}{0.5em}{}
+\titlespacing{\subsection}{0pt}{14pt}{6pt}
+
+% ---------- HEADER / FOOTER ----------
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0pt}
+\fancyfoot[C]{\small\thepage}
+
+% ---------- CUSTOM COMMANDS FOR CORE/STRETCH TAGS ----------
+\newcommand{\core}[1]{\item[\textbf{\textcolor{corecolor}{[CORE]}}] #1}
+\newcommand{\stretchitem}[1]{\item[\textbf{\textcolor{stretchcolor}{[STRETCH]}}] #1}
+
+\newlist{tagged}{itemize}{1}
+\setlist[tagged]{label=\textbullet,leftmargin=1.4em,itemsep=4pt,topsep=4pt}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=accent,
+  urlcolor=accent,
+  pdftitle={Domain- and Condition-Incremental Active Adaptation for Real-Time Object Detection},
+  pdfauthor={Sadam Hussain}
+}
+
+\setlength{\parindent}{0pt}
+
+\begin{document}
+
+% =====================================================
+% TITLE PAGE
+% =====================================================
+\begin{titlepage}
+\centering
+\vspace*{2cm}
+
+{\color{accent}\bfseries\large FINAL YEAR / MS THESIS PROPOSAL --- SCOPED VERSION}\\[1cm]
+
+{\color{navy}\bfseries\Huge Domain- and Condition-Incremental\\[0.3em] Active Adaptation for Real-Time\\[0.3em] Open-Vocabulary Object Detection\\[0.3em] Across Multiple Cameras}\\[1cm]
+
+{\color{headergrey}\itshape\large Label-Efficient, Camera-Agnostic Detection using\\
+Dual-Modality Active Selection and LoRA-Based\\
+Adaptation of YOLO-World}\\[1.8cm]
+
+\large
+Field: Computer Vision --- Object Detection, Domain Adaptation, Active Learning\\[0.5cm]
+
+\textbf{Submitted by:} Sadam Hussain\\[0.15cm]
+\textbf{Roll No:} MSDS25069\\[0.15cm]
+\textbf{Email:} \href{mailto:msds25069@itu.edu.pk}{msds25069@itu.edu.pk}\\[0.5cm]
+\textbf{Supervisor:} Dr.\ Mohsen Ali\\[0.8cm]
+
+Date: September 2026\\[1.2cm]
+
+\normalsize
+\textbf{Legend:} \ \textbf{\textcolor{corecolor}{[CORE]}} = required for thesis completion
+\qquad
+\textbf{\textcolor{stretchcolor}{[STRETCH]}} = extension if time/compute permit
+
+\vfill
+\end{titlepage}
+
+% =====================================================
+% ABSTRACT
+% =====================================================
+\section*{Abstract}
+\addcontentsline{toc}{section}{Abstract}
+
+Real-time, open-vocabulary object detectors such as YOLO-World generalize across
+broad object categories, but their accuracy degrades sharply in real deployments
+when (a) a camera's position, angle, or optics change, (b) lighting, weather, or
+sensor resolution shift, and (c) new cameras are added incrementally over time,
+each behaving as a new, unseen domain. Existing approaches address these pressures
+separately: conventional domain adaptation aligns one source-target pair without
+active label selection; active learning for detection typically selects samples via
+random or entropy-only sampling without addressing domain shift or sequential
+adaptation; and full fine-tuning is neither parameter-efficient nor guaranteed to
+preserve real-time inference speed. This thesis proposes a focused, three-part
+contribution: a Domain- and Condition-Incremental Active Adaptation (DIAA) framework
+that (1) selects target-domain images using a dual-modality acquisition function
+combining box-level prediction uncertainty with visual-text alignment discrepancy,
+(2) adapts a frozen YOLO-World detector via lightweight, per-domain LoRA adapters
+attached only to the detection heads, and (3) explicitly measures catastrophic
+forgetting across a sequence of incrementally added camera/condition domains,
+alongside real-time inference speed. The framework is evaluated on public,
+real-world multi-condition benchmarks (BDD100K day/night/weather splits, and
+Cityscapes~$\rightarrow$~Foggy Cityscapes) chosen to proxy real camera-addition
+scenarios while keeping results reproducible and comparable to prior published work.
+Class-incremental category growth and continuous test-time drift adaptation are
+treated strictly as optional extensions, kept outside the core contribution so the
+central claim --- combining active selection, parameter-efficient adaptation, and
+incremental forgetting evaluation for real-time open-vocabulary detection --- remains
+narrow, technically defensible, and directly testable through controlled ablation.
+The work targets submission to ICCV 2027 (registration $\sim$March 3, 2027;
+submission $\sim$March 7, 2027), with an approximately 23-week core timeline scoped
+so all required experiments and paper writing are complete before the deadline.
+
+\newpage
+\tableofcontents
+\newpage
+
+% =====================================================
+% 1. INTRODUCTION
+% =====================================================
+\section{Introduction and Motivation}
+
+Deployed multi-camera object detection systems --- used for tasks such as bag
+detection, vehicle detection, and package/box detection --- rarely operate under a
+single fixed condition. In practice, three related but distinct problems degrade
+detector performance over the system's lifetime:
+
+\begin{itemize}[leftmargin=1.4em, itemsep=5pt]
+  \item \textbf{Problem A --- Incremental camera addition:} new cameras, each with a
+        different angle, height, or field of view, are added to the system over time
+        to extend coverage, and each behaves as a new, unseen domain relative to the
+        ones the model was originally trained or adapted on.
+  \item \textbf{Problem B --- Multi-factor condition shift:} even without any camera
+        movement, lighting (day/night), weather, sensor resolution, and compression
+        quality vary and compound with viewpoint differences, producing a much larger
+        and messier shift than viewpoint change alone.
+  \item \textbf{Problem C --- Gradual drift:} a single camera's viewpoint, focus, or
+        mounting shifts slowly over time (vibration, re-mounting, seasonal
+        repositioning), causing a slow, often unnoticed accuracy decline.
+\end{itemize}
+
+This thesis focuses primarily on Problems A and B --- identified as the most
+operationally painful --- while incorporating Problem C as a secondary, stretch-goal
+evaluation, kept fully in scope of this proposal and attempted if the core timeline
+holds. Rather than retraining a full detector for every new camera or
+condition, this thesis adapts a frozen, real-time, open-vocabulary detector using a
+small number of actively-selected labeled images per new domain, combined with
+parameter-efficient adapters, so that adaptation remains fast, cheap, and repeatable
+every time a new camera is added --- which happens routinely in real deployments.
+
+\subsection{Problem Statement}
+
+Given a real-time, open-vocabulary object detector pretrained on a source domain,
+and a sequence of new target domains arriving over time (new cameras and/or new
+lighting, resolution, or weather conditions), how can the detector be incrementally
+adapted to each new domain using a small fraction of target-domain bounding-box
+annotations, without full retraining, without losing real-time inference speed, and
+without catastrophically forgetting previously adapted domains?
+
+\subsection{Research Questions}
+
+\begin{enumerate}[leftmargin=2em, itemsep=6pt]
+  \item What is the baseline detection performance drop (mAP@50, mAP@50:95) of a
+        zero-shot real-time open-vocabulary detector across realistic camera/condition
+        shifts (viewpoint, lighting, weather, resolution)?
+  \item Can lightweight LoRA adapters on the detection heads recover most of
+        fully-supervised performance per new domain using a small labeled budget
+        (5--10\%), while preserving real-time inference speed?
+  \item Does a dual-modality active acquisition function (box-proposal entropy +
+        visual-text alignment discrepancy) select more informative images than random
+        or entropy-only sampling, across multiple distinct condition shifts?
+  \item When adapting sequentially across three or more domains (simulating cameras
+        added one after another), does the framework retain acceptable accuracy on
+        earlier domains, or does it exhibit catastrophic forgetting?
+  \item Does an ablation that isolates each of the three components (dual-modality
+        acquisition, parameter-efficient adaptation, per-domain isolation)
+        individually confirm that each contributes to the overall result, rather than
+        the improvement coming from only one dominant factor?
+  \item \textbf{\textcolor{stretchcolor}{[STRETCH]}} Can the framework be extended to
+        incrementally add new object categories (class-incremental) alongside new
+        domains, without retraining from scratch?
+  \item \textbf{\textcolor{stretchcolor}{[STRETCH]}} Does a lightweight continuous
+        test-time adaptation mechanism reduce the gradual accuracy drift caused by
+        slow camera movement (Problem C), without requiring any new labels?
+\end{enumerate}
+
+\subsection{Key Thesis Contributions}
+
+The central contribution of this thesis is narrow and deliberately focused on three
+tightly coupled pieces, chosen so each can be isolated and tested via controlled
+ablation rather than claimed as a single inseparable system:
+
+\begin{itemize}[leftmargin=1.4em, itemsep=6pt]
+  \item \textbf{(1) Dual-Modality Active Acquisition for Detection:} a
+        sample-selection function combining box-level prediction uncertainty with
+        visual-text alignment discrepancy, distinguishing it from conventional random
+        or entropy-only active learning baselines used in prior detection work.
+  \item \textbf{(2) Parameter-Efficient, Per-Domain Adaptation:} lightweight LoRA
+        adapters attached only to YOLO-World's detection heads, distinguishing it from
+        full-model fine-tuning and from conventional domain adaptation methods that do
+        not use active sample selection.
+  \item \textbf{(3) Incremental Adaptation with Explicit Forgetting and Real-Time
+        Measurement:} sequential adaptation across multiple camera/condition domains,
+        with backward-transfer (forgetting) on earlier domains and inference speed
+        (FPS) measured and reported after each adaptation round.
+\end{itemize}
+
+\textbf{Note on novelty framing:} per-domain parameter isolation (LoRA adapters) is
+an existing technique from the continual-learning literature, not itself a new
+mechanism. The contribution claimed here is the combination and empirical evaluation
+--- this thesis is, to the best of current literature review, the first to combine
+dual-modality active selection with PEFT-based sequential adaptation for a real-time
+open-vocabulary detector, and to explicitly measure whether this combination avoids
+catastrophic forgetting while preserving real-time inference. This is a claim about a
+novel combination and evaluation, not a novel forgetting-mitigation mechanism in
+isolation.
+
+Class-incremental category growth and continuous test-time drift adaptation
+(Problem C) are explicitly kept as optional, \textbf{\textcolor{stretchcolor}{[STRETCH]}}-tagged
+extensions rather than core contributions --- fully described in this proposal and
+pursued if the core timeline (Section~5.2) is completed with time to spare, but not
+required for thesis or paper completion. This keeps the central claim
+distinguishable from three specific alternatives --- conventional (non-active) domain
+adaptation, random/uncertainty-only active learning, and full-model fine-tuning ---
+and keeps the experimental design focused enough for controlled, decisive ablations
+rather than a diffuse multi-part system.
+
+\newpage
+
+% =====================================================
+% 2. METHODOLOGY
+% =====================================================
+\section{Methodology and System Architecture}
+
+The pipeline is organized so the \textbf{\textcolor{corecolor}{[CORE]}} items alone
+(Problems B and C, single-sequence domain-incremental adaptation) produce a complete,
+defensible thesis; \textbf{\textcolor{stretchcolor}{[STRETCH]}} items extend into
+class-incremental growth and continuous drift adaptation only once the core pipeline
+works end-to-end.
+
+\subsection*{Stage 1 --- Domain Sequence Formalization and Data Pipeline}
+\begin{tagged}
+  \core{Primary domain-incremental sequence built from BDD100K (officially
+        available at bdd-data.berkeley.edu, native detection labels across 10
+        classes): Domain 1 = daytime/clear (source), Domain 2 = nighttime, Domain 3 =
+        rainy/overcast, Domain 4 = a distinct geographic/camera-location split ---
+        four sequential domains simulating cameras/conditions added one after
+        another, all sharing the same object categories (car, bus, truck, person,
+        bicycle, traffic light/sign).}
+  \core{Secondary comparable benchmark: Cityscapes $\rightarrow$ Foggy Cityscapes
+        (officially available at cityscapes-dataset.com), used specifically because
+        it is one of the most heavily cited benchmarks in object-detection
+        domain-adaptation research, with strong, recent (2024--2026) published mAP
+        baselines to directly compare against. \emph{Note:} Cityscapes' native
+        annotations are instance-segmentation masks, not bounding boxes; following
+        the standard, widely-published convention in this literature (e.g., the
+        DA-Faster R-CNN line of work), detection boxes are derived by taking the
+        bounding rectangle of each instance mask --- an established, citable
+        practice, not custom preprocessing invented for this thesis.}
+  \stretchitem{A third, harder domain (e.g., a different public traffic/surveillance
+        dataset entirely) appended to the sequence to test longer-chain incremental
+        adaptation.}
+  \item Preprocessing: unify annotation format (COCO-style boxes), construct
+        text-prompt libraries per class for open-vocabulary conditioning, and fix an
+        evaluation protocol that reports accuracy on all previously seen domains
+        after each new adaptation round (to explicitly measure forgetting).
+\end{tagged}
+
+\subsection*{Stage 2 --- Backbone Setup and Zero-Shot Baseline}
+\begin{tagged}
+  \core{Backbone: YOLO-World (real-time open-vocabulary detector) --- chosen
+        specifically because the deployment requires real-time inference, unlike
+        heavier two-stage open-vocabulary detectors.}
+  \core{Zero-shot baseline: evaluate raw performance drop across Domains 1$\to$4 to
+        establish the lower-bound mAP and quantify how much each factor (lighting,
+        weather, location) contributes to the drop.}
+\end{tagged}
+
+\subsection*{Stage 3 --- Parameter-Efficient, Domain-Incremental Adaptation}
+\begin{tagged}
+  \core{Freeze YOLO-World's backbone and text encoder entirely; attach small LoRA
+        adapters only to the detection (classification + box regression) heads,
+        verified to add negligible inference latency so real-time speed is
+        preserved.}
+  \core{Maintain a small, separate LoRA adapter set per domain (or a shared adapter
+        with domain-conditioning, as an ablation choice) so that adapting to Domain 3
+        does not overwrite what was learned for Domain 2 --- the core mechanism for
+        avoiding catastrophic forgetting.}
+  \core{Training objective: Focal Loss (class imbalance) + GIoU Loss (box
+        regression), matching standard real-time detector training practice.}
+  \stretchitem{Explore a single shared adapter with lightweight domain-routing
+        (rather than one adapter per domain) to test whether forgetting can be
+        avoided more efficiently.}
+\end{tagged}
+
+\subsection*{Stage 4 --- Dual-Modality Active Query Loop (per new domain)}
+\begin{tagged}
+  \core{Acquisition function: score each candidate image $I$ as
+        \[
+          \text{Score}(I) = \alpha \cdot \text{BoxEntropy}(I) \;+\; \beta \cdot
+          \text{AlignmentDiscrepancy}(I)
+        \]
+        where $\text{BoxEntropy}(I)$ captures detection-head uncertainty and
+        $\text{AlignmentDiscrepancy}(I)$ captures mismatch between visual region
+        features and text-prompt embeddings (catching missed/false-negative
+        detections).}
+  \core{Iterative loop per new domain: query top-ranked images, simulate expert box
+        labeling from existing ground truth, update that domain's LoRA adapter, and
+        evaluate across budget milestones (2\%, 5\%, 8\%, 10\% of the new domain's
+        images).}
+  \stretchitem{Add a lightweight continuous test-time adaptation step between
+        active-learning rounds, to address gradual drift (Problem C) without needing
+        any new labels.}
+\end{tagged}
+
+\subsection*{Stage 5 --- Evaluation and Ablation}
+\begin{tagged}
+  \core{Baselines: (1) zero-shot detector, (2) random-image sampling + LoRA adapter,
+        (3) entropy-only acquisition, compared against the proposed dual-modality
+        method, across all four domains in sequence.}
+  \core{Forgetting analysis: after adapting to Domain 4, re-evaluate on Domains
+        1--3 to explicitly report how much (if any) accuracy was lost on earlier
+        domains --- this is the central experiment validating the
+        ``domain-incremental'' claim, not just the ``active learning'' claim.}
+  \core{Ablation: with vs.\ without the AlignmentDiscrepancy term, to isolate its
+        contribution --- the key experiment defending the acquisition function's
+        novelty.}
+  \stretchitem{Class-incremental ablation: introduce one or two new object
+        categories at Domain 3 or 4 and measure how well the framework learns them
+        without forgetting earlier categories.}
+\end{tagged}
+
+\subsection*{Stage 5.1 --- Component-Isolation Ablation Matrix (Core Evidence Table)}
+
+Because the central claim is a combination of three components, the thesis's
+decisive evidence is a single matrix that isolates each component's individual
+contribution, rather than only comparing the full method against external
+baselines. Each row changes exactly one factor relative to the proposed method, so
+any performance difference can be attributed to that specific component.
+
+\renewcommand{\arraystretch}{1.4}
+\begin{center}
+\begin{tabular}{p{3cm} p{2.3cm} p{2.6cm} p{3.5cm}}
+\toprule
+\rowcolor{navy}
+\textcolor{white}{\textbf{Configuration}} & \textcolor{white}{\textbf{Acquisition}} &
+\textcolor{white}{\textbf{Adaptation}} & \textcolor{white}{\textbf{Isolates}} \\
+\midrule
+\rowcolor{lightgrey}
+Full Proposed (DIAA) & Entropy + Alignment & Per-domain LoRA & Reference point \\
+$-$ Alignment term & Entropy only & Per-domain LoRA & Value of AlignmentDiscrepancy \\
+\rowcolor{lightgrey}
+$-$ Active selection & Random & Per-domain LoRA & Value of dual-modality selection overall \\
+$-$ PEFT (full fine-tune) & Entropy + Alignment & Full backbone fine-tune & Value of PEFT; also tests real-time speed cost \\
+\rowcolor{lightgrey}
+$-$ Per-domain isolation & Entropy + Alignment & Single shared adapter & Value of per-domain isolation for forgetting \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection*{Stage 6 --- Documentation and Publication Drafting}
+\begin{tagged}
+  \core{Write methodology and related-work sections in parallel with
+        experimentation; finalize results/discussion last.}
+  \stretchitem{Condense into a 6--8 page workshop-paper draft (CVPR/ICCV/WACV
+        workshop, or a domain-adaptation/continual-learning-focused workshop) and
+        post to arXiv.}
+\end{tagged}
+
+\newpage
+
+% =====================================================
+% 3. SYSTEM ARCHITECTURE DIAGRAM
+% =====================================================
+\section{System Architecture Overview}
+
+\begin{center}
+\begin{tikzpicture}[
+  node distance=0.55cm and 0cm,
+  box/.style={rectangle, draw=navy, thick, rounded corners, fill=lightgrey,
+              text width=11cm, align=center, minimum height=1cm, font=\small},
+  arrowstyle/.style={-{Latex[length=2.5mm]}, thick, navy}
+]
+
+\node[box] (cam) {New Camera / Condition Domain Arrives $\rightarrow$ Frozen
+                   YOLO-World Backbone (real-time)};
+\node[box, below=of cam] (acq) {Dual-Modality Active Acquisition:\\
+                   Box Entropy \ + \ Visual-Text Alignment Discrepancy};
+\node[box, below=of acq] (select) {Query Top-Ranked Images $\rightarrow$ Simulated
+                   Expert Box Labeling (5--10\% budget)};
+\node[box, below=of select] (lora) {Domain-Specific LoRA Adapter Update (Heads only,
+                   backbone frozen, forgetting-safe)};
+\node[box, below=of lora] (eval) {Evaluate on Current Domain AND All Prior Domains
+                   $\rightarrow$ Repeat for Next New Camera/Domain};
+
+\draw[arrowstyle] (cam) -- (acq);
+\draw[arrowstyle] (acq) -- (select);
+\draw[arrowstyle] (select) -- (lora);
+\draw[arrowstyle] (lora) -- (eval);
+
+\end{tikzpicture}
+\end{center}
+
+\vspace{1cm}
+
+% =====================================================
+% 4. EVALUATION PLAN
+% =====================================================
+\section{Evaluation Plan}
+
+\subsection{Metrics}
+\begin{itemize}[leftmargin=1.4em, itemsep=5pt]
+  \item \textbf{Mean Average Precision (mAP@50, mAP@50:95)} --- primary detection
+        accuracy metric, reported per domain.
+  \item \textbf{Backward Transfer / Forgetting Score} --- change in accuracy on
+        earlier domains after adapting to a new one; the central metric for the
+        domain-incremental claim.
+  \item \textbf{Label Efficiency Curve} --- mAP vs.\ percentage of labeled images
+        used, per domain.
+  \item \textbf{Inference Latency (FPS)} --- confirms real-time capability is
+        preserved after LoRA adaptation, tying directly to the deployment
+        requirement.
+  \item[\textbf{\textcolor{stretchcolor}{[STRETCH]}}] \textbf{Annotation Seconds
+        Saved} --- estimated labeling-time savings, connecting results to real-world
+        annotation cost.
+\end{itemize}
+
+\subsection{Comparison Table}
+
+\renewcommand{\arraystretch}{1.3}
+\begin{center}
+\begin{tabular}{p{3.3cm} p{3cm} p{1.7cm} p{3cm}}
+\toprule
+\rowcolor{navy}
+\textcolor{white}{\textbf{Method}} & \textcolor{white}{\textbf{Selection Strategy}} &
+\textcolor{white}{\textbf{Label Budget}} & \textcolor{white}{\textbf{Status}} \\
+\midrule
+\rowcolor{lightgrey}
+Zero-Shot YOLO-World & None & 0\% & \textcolor{corecolor}{\textbf{CORE}} --- baseline domain gap \\
+Random + LoRA Adapter & Random image & 5--10\% & \textcolor{corecolor}{\textbf{CORE}} --- isolates PEFT effect \\
+\rowcolor{lightgrey}
+Entropy-Only ADA & Box entropy & 5--10\% & \textcolor{corecolor}{\textbf{CORE}} --- uncertainty baseline \\
+Proposed (Dual-Modality DIAA) & Entropy + Alignment, per-domain adapter & 5--10\% & \textcolor{corecolor}{\textbf{CORE}} --- target method \\
+\rowcolor{lightgrey}
+Full Fine-Tune (all domains) & All labels, joint training & 100\% & \textcolor{stretchcolor}{\textbf{STRETCH}} --- upper-bound reference \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\newpage
+
+% =====================================================
+% 5. HARDWARE + TIMELINE
+% =====================================================
+\section{Hardware and Timeline}
+
+\subsection{Hardware and Tooling}
+\begin{itemize}[leftmargin=1.4em, itemsep=5pt]
+  \item \textbf{GPU:} scoped to run within 12GB VRAM (e.g., RTX 3060/4070) as the
+        floor requirement; 24GB (RTX 3090/4090 or cloud A10/L4) treated as
+        comfortable headroom for faster iteration, not a hard requirement.
+  \item \textbf{Backbone:} YOLO-World (real-time open-vocabulary detector), chosen
+        specifically for production real-time inference requirements.
+  \item \textbf{Libraries:} PyTorch, Ultralytics/YOLO-World official repo,
+        HuggingFace PEFT for LoRA, Weights \& Biases for experiment tracking.
+  \item \textbf{Optional, non-published step:} validate qualitatively on a small
+        internal company sample (not included in the public thesis dataset or any
+        published paper) purely to sanity-check real-world applicability, since
+        company data cannot be publicly released.
+\end{itemize}
+
+\subsection{Compressed Timeline --- Targeting ICCV 2027 (Submission $\sim$March 7, 2027)}
+
+Target: ICCV 2027, with registration approximately March 3, 2027 and paper
+submission approximately March 7, 2027. Starting September 22, 2026, this gives
+approximately 23 weeks. To make this achievable, all STRETCH work (Problem C /
+gradual drift continuous test-time adaptation, and class-incremental extension) is
+kept in this proposal but moved fully off the critical path --- attempted only if
+the CORE phases below finish with time remaining before week 23. No STRETCH item is
+required for thesis or paper completion.
+
+\renewcommand{\arraystretch}{1.4}
+\begin{center}
+\begin{tabular}{p{2.1cm} p{2cm} p{9.4cm}}
+\toprule
+\rowcolor{navy}
+\textcolor{white}{\textbf{Phase}} & \textcolor{white}{\textbf{Weeks}} &
+\textcolor{white}{\textbf{Deliverable}} \\
+\midrule
+\rowcolor{lightgreen}
+1 \textcolor{corecolor}{[CORE]} & 1--3 & BDD100K domain sequence built (4 domains), Cityscapes$\rightarrow$Foggy box-conversion pipeline, zero-shot baselines \\
+2 \textcolor{corecolor}{[CORE]} & 4--7 & YOLO-World LoRA adapters integrated on detection heads; real-time latency verified post-adaptation \\
+\rowcolor{lightgreen}
+3 \textcolor{corecolor}{[CORE]} & 8--12 & Dual-modality active query loop implemented; first per-domain label-efficiency curves \\
+4 \textcolor{corecolor}{[CORE]} & 13--17 & Full 4-domain sequential adaptation run; forgetting analysis; core baselines and component-isolation ablation completed \\
+\rowcolor{lightgreen}
+5 \textcolor{corecolor}{[CORE]} & 18--20 & Paper drafting in parallel with final result polish; figures and tables finalized \\
+6 \textcolor{corecolor}{[CORE]} & 21--22 & Supervisor/co-author review, revisions, ICCV 2027 LaTeX formatting \\
+\rowcolor{lightgreen}
+7 \textcolor{corecolor}{[CORE]} & 23 & Final polish, registration ($\sim$Mar 3, 2027), submission ($\sim$Mar 7, 2027) \\
+8 \textcolor{stretchcolor}{[STRETCH]} & if time remains & Problem C (continuous test-time drift adaptation) and/or class-incremental extension, attempted only if Phases 1--6 finish early \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\vspace{0.5cm}
+\textit{Contingency plan: if Stage 4 is not complete by week 13, reduce the domain
+sequence from four to three domains (drop Domain 4) rather than risk the submission
+deadline --- a 3-domain incremental-adaptation result with a full forgetting
+analysis remains a complete, publishable claim. Because all STRETCH items are off
+the critical path by design, no further scope-cutting decision should be necessary
+to hit the ICCV 2027 deadline.}
+
+\newpage
+
+% =====================================================
+% 6. RISKS
+% =====================================================
+\section{Risks and Mitigation}
+
+\renewcommand{\arraystretch}{1.4}
+\begin{center}
+\begin{tabular}{p{4.6cm} p{7.3cm}}
+\toprule
+\rowcolor{navy}
+\textcolor{white}{\textbf{Risk}} & \textcolor{white}{\textbf{Mitigation}} \\
+\midrule
+\rowcolor{lightgrey}
+Per-domain LoRA adapters grow storage/complexity as more domains are added &
+LoRA adapters are small (a few MB each); cap the CORE sequence at 4 domains,
+explore shared/routed adapters only as a STRETCH ablation \\
+LoRA adaptation breaks YOLO-World's real-time speed &
+Benchmark FPS immediately after Stage 3; LoRA adds negligible parameters by design,
+but this must be verified empirically, not assumed \\
+\rowcolor{lightgrey}
+Forgetting still occurs despite per-domain adapters &
+This is a valid, reportable finding either way --- pivot narrative to quantifying
+and explaining the forgetting pattern if it isn't fully solved \\
+BDD100K splits don't produce a strong enough domain gap &
+Pilot-test zero-shot transfer between splits early (Stage 2) before committing;
+Cityscapes$\rightarrow$Foggy serves as a guaranteed-strong-gap fallback \\
+\rowcolor{lightgrey}
+Timeline slippage &
+Phases 5 and 7 are explicitly optional and can be dropped without invalidating the
+thesis \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\vspace{1cm}
+
+% =====================================================
+% 7. SUMMARY
+% =====================================================
+\section{Summary}
+
+This thesis adapts a frozen, real-time, open-vocabulary detector (YOLO-World) to a
+sequence of new camera/condition domains --- mirroring how real multi-camera
+deployments grow over time --- using small, actively-selected label budgets and
+per-domain LoRA adapters, while explicitly measuring whether earlier domains are
+forgotten. The central contribution is deliberately narrow: three tightly coupled
+components (dual-modality active selection, parameter-efficient per-domain
+adaptation, and incremental forgetting/real-time measurement), each isolated and
+tested through a dedicated ablation matrix so that any performance gain can be
+attributed to a specific, named cause rather than an unexplained aggregate
+improvement. Evaluation uses public datasets (BDD100K as the primary, fully
+native-labeled benchmark; Cityscapes~$\rightarrow$~Foggy Cityscapes as a secondary,
+heavily-cited comparison benchmark) chosen to proxy the real camera/lighting/
+resolution shift problem, keeping results comparable to prior published work despite
+company data remaining private. Problem C (gradual drift / continuous test-time
+adaptation) and class-incremental growth are retained in this proposal as stretch
+goals, pursued only if the compressed 23-week core timeline (Section~5.2) is
+completed early, in order to meet the ICCV 2027 submission target of approximately
+March 7, 2027 on a 12--24GB GPU.
+
+\end{document}

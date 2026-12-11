@@ -1,0 +1,16 @@
+model,set,mAP50,mAP50_95,fps_b1_fp16,n_images
+YOLO-World-v2-S,bdd_d1_day_clear_val,28.12,16.54,40.6,1764
+YOLO-World-v2-S,bdd_d2_night_val,21.78,12.16,40.6,3929
+YOLO-World-v2-S,bdd_d3_rain_val,29.04,16.79,40.6,1672
+YOLO-World-v2-S,cityscapes_val,31.66,19.51,40.6,500
+YOLO-World-v2-S,foggy_cityscapes_b002_val,25.5,16.99,40.6,500
+YOLO-World-v2-L,bdd_d1_day_clear_val,37.62,22.78,28.2,1764
+YOLO-World-v2-L,bdd_d2_night_val,30.1,17.65,28.2,3929
+YOLO-World-v2-L,bdd_d3_rain_val,39.15,23.65,28.2,1672
+YOLO-World-v2-L,cityscapes_val,42.81,27.32,28.2,500
+YOLO-World-v2-L,foggy_cityscapes_b002_val,35.42,23.22,28.2,500
+YOLO-World-v2-X,bdd_d1_day_clear_val,39.74,23.83,30.3,1764
+YOLO-World-v2-X,bdd_d2_night_val,31.4,18.4,30.3,3929
+YOLO-World-v2-X,bdd_d3_rain_val,42.95,26.7,30.3,1672
+YOLO-World-v2-X,cityscapes_val,43.66,28.17,30.3,500
+YOLO-World-v2-X,foggy_cityscapes_b002_val,35.96,23.91,30.3,500

@@ -1,0 +1,34 @@
+# DIAA — Python 3.12, tested on Ubuntu with an NVIDIA RTX 3060 (12 GB), CUDA 13.2.
+# Versions are the ones the reported results were produced with.
+#
+# Setup:
+#   python3.12 -m venv .venv && source .venv/bin/activate
+#   pip install -r requirements.txt
+#
+# PyTorch CUDA 13.2 wheels come from the PyTorch index below; for another CUDA version
+# change "cu132" (see https://pytorch.org/get-started/locally/).
+--extra-index-url https://download.pytorch.org/whl/cu132
+
+# ---- Core: detector, adapters ----------------------------------------
+torch==2.15.0
+torchvision==0.29.2
+ultralytics==8.4.226
+clip @ git+https://github.com/ultralytics/CLIP.git@7ffa84b3bfa40c42ecc1c77147a855e69cb2dd40  # YOLO-World text encoder
+peft==0.22.0
+transformers==5.25.1
+safetensors==0.8.0
+
+# ---- Data, evaluation, figures ---------------------------------------
+numpy==2.5.5
+opencv-python==5.1.0.95
+pillow==13.0.0
+pandas==3.1.2
+PyYAML==6.0.4
+matplotlib==3.11.2
+tqdm==4.70.1
+psutil==7.2.2
+
+# ---- Documents (slide decks under docs/) -----------------------------
+python-pptx==1.0.2
+lxml==6.2.1
+# reportlab  # only for docs/defence/build_plan.py and build_handout.py

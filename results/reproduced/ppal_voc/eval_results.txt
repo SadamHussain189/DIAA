@@ -1,0 +1,7 @@
+Round 1: OrderedDict([('AP50', 0.439), ('mAP', 0.4387896656990051)])
+Round 2: OrderedDict([('AP50', 0.594), ('mAP', 0.5939645767211914)])
+Round 3: OrderedDict([('AP50', 0.639), ('mAP', 0.6390613317489624)])
+Round 4: OrderedDict([('AP50', 0.66), ('mAP', 0.6596829295158386)])
+Round 5: OrderedDict([('AP50', 0.675), ('mAP', 0.6748056411743164)])
+Round 6: OrderedDict([('AP50', 0.685), ('mAP', 0.6853137016296387)])
+Round 7: OrderedDict([('AP50', 0.692), ('mAP', 0.6918166875839233)])
