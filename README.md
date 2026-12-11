@@ -21,7 +21,7 @@ forgetting, and its speed (FPS) is measured as well.
 
 | Phase | Dates | Status |
 |---|---|---|
-| 1. Data pipeline + zero-shot baselines | 1–14 Dec 2026 | ✅ done (training pools in progress) |
+| 1. Data pipeline + zero-shot baselines | 1–14 Dec 2026 | ✅ done (11 Dec) |
 | 2. LoRA adapters on the heads + FPS check | 15–28 Dec 2026 | ⏳ next |
 | 3. Two-step active loop + label-efficiency curves | 29 Dec 2026 – 18 Jan 2027 | ☐ |
 | 4. All domains in order, forgetting, ablations | 19 Jan – 8 Feb 2027 | ☐ |
@@ -32,12 +32,17 @@ forgetting, and its speed (FPS) is measured as well.
 
 ## Domains
 
-| Domain | Dataset | Train pool | Test (val) | Classes |
-|---|---|---|---|---|
-| D1 Day / Clear | BDD100K | 12,477 | 1,764 | 10 |
-| D2 Night | BDD100K | 28,028 | 3,929 | 10 |
-| D3 Fog (β = 0.02) | Foggy Cityscapes | 2,975 | 500 | 8 |
-| D4 New location | BDD100K | _rule to be decided_ | | 10 |
+| Domain | Dataset, rule | Pool (unlabeled) | Budgets 2 / 5 / 8 / 10 % | Test (val) | Classes |
+|---|---|---|---|---|---|
+| D1 Day / Clear, city | BDD100K, daytime + clear + city street | 6,147 (+ 500 dev) | 123 / 307 / 492 / 615 | 933 | 10 |
+| D2 Night | BDD100K, night, any weather and scene | 28,028 | 561 / 1,401 / 2,242 / 2,803 | 3,929 | 10 |
+| D3 Fog (β = 0.02) | Foggy Cityscapes-DBF | 2,975 | 60 / 149 / 238 / 298 | 500 | 8 |
+| D4 New scene: highway | BDD100K, daytime + clear + highway | 3,582 | 72 / 179 / 287 / 358 | 514 | 10 |
+
+Pools and the dev split come from the training splits only. **Dev split** = 500 random D1 training images (seed 0),
+used once to tune settings, which are then kept fixed for all later domains and all methods. Test sets are never used
+for tuning. No image is in two parts (checked). D4 has no GPS location: "new location" means a new scene type.
+Boxes smaller than 2 px (width or height) are dropped everywhere.
 
 Classes: person, rider, car, truck, bus, train, motorcycle, bicycle, traffic light, traffic sign (Cityscapes: the first 8).
 Validation sets are used as test sets and never used for tuning. BDD rain/overcast was tested as a domain and not used,
@@ -107,6 +112,7 @@ Run from the repository root, in this order:
 | 3 | `python scripts/03_qualitative.py` | example and failure-case figures → `results/qualitative/` | ~4.5 min |
 | 4 | `python scripts/04_plots.py` | result plots → `results/figures/` | |
 | 5 | `python scripts/05_extra_analysis.py` | per-weather breakdown and latency → `results/zero_shot/` | |
+| 6 | `python scripts/06_build_train_pools.py` | training pools, D1 dev split, budget sizes → `configs/splits/` | ~5 min |
 
 _Training and active-learning steps will be added here as each phase is completed._
 
@@ -120,15 +126,19 @@ mAP@50 / mAP@50:95 on the validation sets, 640 px, FP16:
 
 | Set (images) | S | L | X |
 |---|---|---|---|
-| D1 BDD Day / Clear (1,764) | 28.1 / 16.5 | 37.6 / 22.8 | 39.7 / 23.8 |
+| D1 BDD Day / Clear, city street (933) | 32.3 / 19.0 | 42.7 / 25.5 | 44.5 / 26.3 |
 | D2 BDD Night (3,929) | 21.8 / 12.2 | 30.1 / 17.6 | 31.4 / 18.4 |
 | Cityscapes clear, reference (500) | 31.7 / 19.5 | 42.8 / 27.3 | 43.7 / 28.2 |
 | D3 Foggy Cityscapes β = 0.02 (500) | 25.5 / 17.0 | 35.4 / 23.2 | 36.0 / 23.9 |
+| D4 BDD Day / Clear, highway (514) | 25.0 / 15.3 | 35.5 / 22.1 | 36.1 / 22.4 |
+| BDD Day / Clear, all scenes (1,764), first D1 definition | 28.1 / 16.5 | 37.6 / 22.8 | 39.7 / 23.8 |
 | BDD Rain / Overcast, tested, not used (1,672) | 29.0 / 16.8 | 39.1 / 23.6 | 43.0 / 26.7 |
-| **Night gap (D2 − D1), mAP@50** | **−6.3** | **−7.5** | **−8.3** |
-| **Fog gap (D3 − clear), mAP@50** | **−6.2** | **−7.4** | **−7.7** |
+| **Night gap (D2 − D1), mAP@50** | **−10.6** | **−12.6** | **−13.1** |
+| **Fog gap (D3 − clear Cityscapes), mAP@50** | **−6.2** | **−7.4** | **−7.7** |
+| **Highway gap (D4 − D1), mAP@50** | **−7.3** | **−7.2** | **−8.4** |
 
-Night and fog are real domain shifts, and the gap does not shrink for larger models.
+Night, fog and highway are real domain shifts, and the gaps do not shrink for larger models. The highway gap comes
+mostly from smaller, more distant objects and a different class mix (person and motorcycle drop most).
 
 ### Speed (RTX 3060, FP16, 640 × 640)
 

@@ -3,7 +3,11 @@
 BDD100K (2018 per-image labels) -> domains by image attributes:
   D1 day_clear : timeofday == daytime and weather == clear
   D2 night     : timeofday == night (any weather)
-  D3 rain      : timeofday in {daytime, dawn/dusk} and weather in {rainy, overcast}
+  D3 rain      : timeofday in {daytime, dawn/dusk} and weather in {rainy, overcast}  (tested, not used: no zero-shot gap)
+  d1_day_clear_city    : day_clear and scene == city street   -> D1 (source) since 11 Dec 2026
+  d4_day_clear_highway : day_clear and scene == highway       -> D4 "new location" = new scene type (no GPS)
+  (d1_day_clear, all scenes, is kept because the Eval-1 deck / figures were computed on it.)
+An image can belong to several sets (e.g. d1_day_clear and d1_day_clear_city).
 Cityscapes -> boxes from gtFine *_instanceIds.png (standard DA-detection convention, 8 classes);
 Foggy Cityscapes-DBF (beta=0.02) reuses the same labels.
 
@@ -27,12 +31,16 @@ CS_IDS = {24: "person", 25: "rider", 26: "car", 27: "truck", 28: "bus", 31: "tra
 MIN_SIDE = 2.0  # px, after clipping to the image
 
 
-def bdd_domain(a):
-    t, w = a.get("timeofday"), a.get("weather")
-    if t == "daytime" and w == "clear": return "d1_day_clear"
-    if t == "night": return "d2_night"
-    if t in ("daytime", "dawn/dusk") and w in ("rainy", "overcast"): return "d3_rain"
-    return None
+def bdd_domains(a):
+    t, w, sc = a.get("timeofday"), a.get("weather"), a.get("scene")
+    if t == "daytime" and w == "clear":
+        out = ["d1_day_clear"]
+        if sc == "city street": out.append("d1_day_clear_city")
+        if sc == "highway": out.append("d4_day_clear_highway")
+        return out
+    if t == "night": return ["d2_night"]
+    if t in ("daytime", "dawn/dusk") and w in ("rainy", "overcast"): return ["d3_rain"]
+    return []
 
 
 def yolo_line(c, x1, y1, x2, y2, W, H):
@@ -63,9 +71,9 @@ def bdd():
     for split in ("train", "val"):
         doms, items = {}, {}
         for f in sorted((DATA / "bdd100k/labels/100k" / split).glob("*.json")):
-            d = json.load(open(f)); dom = bdd_domain(d.get("attributes", {}))
-            if dom is None: continue
-            doms.setdefault(dom, []).append(d["name"])
+            d = json.load(open(f)); ds = bdd_domains(d.get("attributes", {}))
+            if not ds: continue
+            for dom in ds: doms.setdefault(dom, []).append(d["name"])
             if split != "val": continue
             lines = []
             for fr in d.get("frames", []):
@@ -74,7 +82,7 @@ def bdd():
                     if b and c in CLASSES:
                         l = yolo_line(c, b["x1"], b["y1"], b["x2"], b["y2"], 1280, 720)
                         if l: lines.append(l)
-            items.setdefault(dom, []).append((DATA / "bdd100k/images/100k/val" / f"{d['name']}.jpg", lines))
+            for dom in ds: items.setdefault(dom, []).append((DATA / "bdd100k/images/100k/val" / f"{d['name']}.jpg", lines))
         for dom, ids in sorted(doms.items()):
             (split_dir / f"bdd_{dom}_{split}.txt").write_text("\n".join(ids) + "\n")
             print(f"  split bdd_{dom}_{split}: {len(ids)} images")

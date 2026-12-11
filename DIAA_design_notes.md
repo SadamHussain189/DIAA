@@ -18,7 +18,8 @@ Novelty claim = the combination + its evaluation, not two-stage selection itself
 
 ## 2. Data
 - **Domain sequence (decided 4 Dec 2026, replaces D3 Rain/Overcast):**
-  D1 BDD Day/Clear (source) → D2 BDD Night → **D3 Fog = Foggy Cityscapes β=0.02** → D4 BDD New Location.
+  D1 BDD Day/Clear city street (source) → D2 BDD Night → **D3 Fog = Foggy Cityscapes β=0.02** → D4 BDD Day/Clear highway
+  ("new location" = new scene type, no GPS; decided 11 Dec, details below).
   Why: zero-shot showed BDD rain/overcast is *easier* than day (+0.9 / +1.5 / +3.2 mAP@50 S/L/X; per-condition breakdown in §11),
   so it is not a domain shift; fog gives a real gap (−6.2 / −7.4 / −7.7 vs clear Cityscapes). This is risk §6.1 materialising and
   the planned fallback being used.
@@ -46,8 +47,41 @@ Novelty claim = the combination + its evaluation, not two-stage selection itself
     here (dl.cv.ethz.ch / doc.bdd100k.com do not resolve from this machine). Use val (10k) as the test set; don't tune on it.
     First-pass domain rule (train / val images): D1 daytime+clear 12,477 / 1,764 · D2 night (any weather) 28,028 / 3,929 ·
     D3 day or dawn/dusk + rainy/overcast 11,573 / 1,672. Rejected 4 Dec: zero-shot shows it is NOT a hard domain
-    (§11) → D3 is now Foggy Cityscapes (see top of §2). D4 (new location) needs GPS from
-    `bdd100k_info.zip` (5.1 GB, same server) or a scene rule (city street / highway / residential); still to decide.
+    (§11) → D3 is now Foggy Cityscapes (see top of §2). D4 (new location): **no GPS** (decided 11 Dec, user: not
+    needed for the thesis; `bdd100k_info.zip` will not be downloaded). **Decided 11 Dec (user, option A):**
+    **D1 = day + clear + scene "city street"** (6,647 train / 933 val) · **D4 = day + clear + scene "highway"** (3,582 / 514)
+    → D1 vs D4 differ only in scene type; in the thesis say "new scene type", not "new city". **D2 stays ALL night images**
+    (all scenes, incl. highway/residential, 28,028 / 3,929) → say openly that D2 already contains some highway scenes.
+    Other day/clear scenes (residential 2,134 / 314, parking lot, tunnel …) are in no domain. Sets: `bdd_d1_day_clear_city_*`,
+    `bdd_d4_day_clear_highway_*` (`01_build_eval_sets.py`); old all-scene `bdd_d1_day_clear_*` kept because the Eval-1 deck,
+    figures and the §11 numbers use it (deck/figures NOT yet switched to the new D1).
+    **D4 gap measured 11 Dec → real shift, D4 kept.** Zero-shot mAP@50 / @50:95 (log `results/zero_shot/run_d1city_d4.log`,
+    old json/csv backed up in `results/zero_shot_backup_before_d1city_d4/`):
+    new D1 city (933 img) S 32.33/19.02 · L 42.69/25.47 · X 44.51/26.29 — D4 highway (514) S 25.03/15.25 · L 35.52/22.05 · X 36.09/22.40.
+    Gaps vs new D1 (mAP@50, S/L/X): **D4 −7.3 / −7.2 / −8.4** (@50:95 only −3.8 / −3.4 / −3.9) · night −10.6 / −12.6 / −13.1 ·
+    fog −6.8 / −7.3 / −8.6. D4 has 2 `train` boxes (D1 city: 0) → on the same 9 classes the D4 gap is still −5.0 / −6.1 / −5.8.
+    Per class (L): person −19.2, motorcycle −22.5 (few boxes on highway: 103 person, 16 motorcycle), truck −6.7, car −3.8;
+    bus +4.5, traffic sign +5.0. Highway boxes are smaller (mean area 0.54% vs 0.72% of image) → D4 shift = small/distant
+    objects + different class mix, not only "scene". Say this in the thesis. Gap does not shrink with model size (like night/fog).
+    Note: city-only D1 is EASIER than the old all-scene D1 (L 42.69 vs 37.62) → the night gap grows from −7.5 to −12.6 (L).
+    Deck / plots / prep guide still show the old D1 and gaps; update them when the deck work resumes.
+  - **Training pools BUILT (11 Dec)** — `scripts/06_build_train_pools.py` (seed 0, deterministic) → `configs/splits/*_{pool,dev}.txt`,
+    `configs/data/*_{pool,dev}.yaml`, YOLO labels in `data/yolo/<set>/`, summary `configs/splits/pools_summary.json`, log
+    `results/build_pools.log`. Labels = ground truth (simulated annotator), same 2 px box rule as the test sets.
+    | Part | Images | Boxes | Budgets 2 / 5 / 8 / 10 % |
+    |---|---|---|---|
+    | D1 dev (tuning only) | 500 | 10,737 | – |
+    | D1 pool (day/clear city) | 6,147 | 134,127 | 123 / 307 / 492 / 615 |
+    | D2 pool (night, all scenes) | 28,028 | 458,671 | 561 / 1,401 / 2,242 / 2,803 |
+    | D3 pool (Foggy CS β=0.02, 8 cls) | 2,975 | 51,961 | 60 / 149 / 238 / 298 |
+    | D4 pool (day/clear highway) | 3,582 | 57,673 | 72 / 179 / 287 / 358 |
+    **Three parts, one job each:** pool = unlabeled images the method picks from (only picked images get labels);
+    D1 dev = labeled, for tuning settings once (lr, epochs, LoRA rank, α/β) → frozen for D2–D4 and for every method;
+    test (val) = final results only, never tuning. 20 overlap checks (every part vs every part and vs BDD val / Cityscapes
+    val) = all 0. BDD pools have **no** empty images; D3 has 10 → the "≤10% background images" rule (§3) can only apply to D3.
+    `train` class is very rare (D1 pool 23 boxes, D4 8, D2 30, D3 168) → per-class AP for train is noise.
+    Thesis wording: "Hyperparameters were tuned once on a held-out part of the D1 training split and kept fixed for all
+    later domains and all methods; test sets were never used for tuning."
   - `foggy_cityscapes/leftImg8bit_foggyDBF/{train,val}`: official Foggy Cityscapes-DBF (Sakaridis et al.), 2,975 / 500
     images × β ∈ {0.005, 0.01, 0.02}, plus the 550-image refined list;  Standard DA setting uses β = 0.02.
     `cityscapes/gtFine/` (from `gtFine_trainvaltest.zip`, packageID=1, done 2 Dec): 2,975 / 500 / 1,525; matches all 3,475
@@ -55,7 +89,8 @@ Novelty claim = the combination + its evaluation, not two-stage selection itself
     `cityscapes/leftImg8bit/` (from `leftImg8bit_trainvaltest.zip`, packageID=3, done 2 Dec): 2,975 / 500 / 1,525, 2048×1024.
   - **Full audit 2 Dec (`python3 scripts/00_check_data.py`): ALL DATA COMPLETE.** Every image decodes; images ↔ labels 1:1
     in every split; clear ↔ gtFine ↔ foggy (all 3 β) 1:1. Things the data loaders must handle:
-    BDD: 447 boxes (0.03%) invalid / outside the 1280×720 image → clip or drop; 680 boxes < 4×4 px → drop;
+    BDD: 447 boxes (0.03%) invalid / outside the 1280×720 image → clip or drop; 680 boxes < 4×4 px (audit count only). **Box rule (decided 11 Dec, user): drop a box if width OR height < 2 px after
+    clipping to the image** (`MIN_SIDE = 2.0` in `01_build_eval_sets.py`; same rule for train and test, every domain);
     class `train` has only 151 boxes (Cityscapes: 171 / 23) → report per-class AP but expect noise (many DA papers drop it);
     old BDD names `bike`/`motor` = Cityscapes `bicycle`/`motorcycle` → one shared class map + text prompts.
     Cityscapes boxes come from `*_gtFine_polygons.json` (8 instance classes, skip `*group` labels); 10 train / 8 val images
@@ -134,7 +169,7 @@ Target venue: ICCV 2027 (~7 Mar 2027) — confirm.
 
 ## 6. Risks
 - Too small domain gap in BDD splits → zero-shot pilot in first two weeks; Foggy Cityscapes as fallback.
-  **Happened (4 Dec):** rain/overcast had no gap → fallback applied, D3 = Foggy Cityscapes. Night gap is real. D4 gap still unmeasured.
+  **Happened (4 Dec):** rain/overcast had no gap → fallback applied, D3 = Foggy Cityscapes. Night gap is real. D4 (day/clear highway vs city) gap measured 11 Dec: −7.2 mAP@50 (L) → real, D4 kept (§2).
 - LoRA slows YOLO-World → benchmark FPS right after Phase 2.
 - Forgetting still happens → valid finding; quantify and explain.
 - Two-step filter gives no gain → report in ablation; contribution 1 falls back to one-step score.
@@ -246,8 +281,8 @@ references, appendix (Overleaf, GitHub, README, timeline breakdown). No screensh
   `.gitignore` excludes data/weights symlinks, runs/, model files, ALL images/videos (except `docs/defence/slides_build/icons/`),
   archives, `_backup/` folders, caches and secrets. `requirements.txt` pins the `.venv` versions. `README.md` skeleton
   (status, domains, layout, setup, reproduce, results, references) is updated at the end of every phase.
-  Prep guide/deck work paused 11 Dec; next = Phase 1 finish (training pools, 2 px vs 4 px box rule: code drops < 2 px,
-  slide 4 says < 4 px) then Phase 2.
+  Prep guide/deck work paused 11 Dec. Phase 1 data work DONE 11 Dec (pools built, §2); next = Phase 2 (LoRA on heads + FPS). **Deck to-do when resumed:** slide 4 "< 4 px" → "< 2 px"; switch D1 to city street, add D4 highway, update
+  night gap and all D1-based numbers/plots (§2, §12).
   Still open: Overleaf + GitHub links (shown "to be added" on Appendix 1; do after the slides are final), user review of the
   draft, possible newer paper (user reads/reproduces it first; FairFAL results exist in ../FairFAL/results but NOT used).
   Visual QA: LibreOffice AppImage in the session scratchpad (no system install; sudo needs a terminal).
@@ -312,3 +347,34 @@ references, appendix (Overleaf, GitHub, README, timeline breakdown). No screensh
   Caveat: "missed" = no same-class prediction with IoU ≥ 0.5 (not one-to-one), a per-image recall-style measure, not mAP.
 - Done: `04_plots.py` (PPAL / E²OAL curves in `results/figures/`), `05_extra_analysis.py`. `02_zero_shot_eval.py` now saves after every set and merges with earlier models'
   results (re-running one model keeps the others). `.venv` created (torch 2.15 cu132, ultralytics 8.4.226, peft, python-pptx).
+
+## 12. Change log (what changed and why; newest first — add an entry for EVERY decision/change)
+- **11 Dec 2026 — Training pools built; dev split from D1 only (500 img, seed 0); D2/D3/D4 pool = whole train split.**
+  Why D1-only dev: a labeled dev set in every domain (e.g. 500 img when D4's 2% budget is 72) would hide the real label
+  cost and invite reviewer criticism; no dev set at all would mean guessing settings. Tuning once on the source domain and
+  freezing settings is realistic (no time to re-tune for a new camera) and fair (same settings for all methods). D3 budgets
+  stay as planned (60/149/238/298). Dev and pools come from TRAIN only; test sets untouched. Budgets rounded half up.
+- **11 Dec 2026 — Minimum box size = 2 px (not 4 px).** Boxes with width or height < 2 px (after clipping) are dropped.
+  Why: all results were already computed with 2 px; 4 px would drop only 0.13–0.23% more boxes per test set (D1 city 26,
+  D2 night 84, D4 highway 18, D3 fog 23) → no real effect, but would force re-running every number; 2 px is closer to the
+  standard benchmark practice (keep all boxes); boxes this small vanish at 640 px input anyway (BDD ×0.5, Cityscapes ×0.31).
+  To do: slide 4 says "< 4 px" → fix to "< 2 px" when deck work resumes.
+- **11 Dec 2026 — D4 zero-shot gap measured → D4 kept.** Day/clear highway vs day/clear city: −7.3 / −7.2 / −8.4 mAP@50
+  (S/L/X), −5.0 / −6.1 / −5.8 on the same 9 classes. Why measured: rain had turned out to be no shift (4 Dec); D4 needed the same
+  check before committing. Shift = smaller objects + different class mix (person, motorcycle drop most). Details §2.
+- **11 Dec 2026 — D1 = day/clear CITY STREET only (was all day/clear scenes); D4 = day/clear HIGHWAY.** Why: D4 "new location"
+  is defined by BDD's scene tag; if D1 kept all scenes it would already contain 3,582 highway images and D4 would not be new.
+  Keeping D1 and D4 both day/clear means only the scene changes. Option A of three (B = highway + residential, C = residential).
+  Side effects: new D1 is easier (L 42.69 vs 37.62) → night gap grows to −12.6 (L); old all-scene D1 sets kept for the
+  Eval-1 deck until it is updated.
+- **11 Dec 2026 — D2 stays ALL night images (all scenes).** Why (user): keep D2 as it is. Consequence, to state openly:
+  D2 contains some highway/residential scenes, so D4 is not fully unseen by the time it arrives.
+- **11 Dec 2026 — No GPS for D4.** Why (user): the thesis does not need real geographic locations; GPS would have needed
+  `bdd100k_info.zip` (5.1 GB). In the thesis, D4 = "new scene type", not "new city".
+- **4 Dec 2026 — D3 Rain/Overcast → D3 Fog (Foggy Cityscapes β=0.02).** Why: zero-shot showed rain/overcast is easier than
+  day/clear (no shift); fog has a real gap. Details §2, §11.
+- **4 Dec 2026 — Qualitative confidence threshold 0.25 → 0.04.** Why: 0.25 hid most correct boxes; 0.04 is F1-optimal on
+  D1 train images (never val). Details §11.
+- **2 Dec 2026 — Roll number MSDS26069 → MSDS25069, email fixed** in proposal `.tex` and decks. Why: typo in old documents.
+- Earlier plan changes vs the proposal (two-step selection, PPAL baseline, 13-week timeline, 2–10% budgets): see §8.
+

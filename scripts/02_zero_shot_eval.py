@@ -15,7 +15,7 @@ from ultralytics import YOLOWorld
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "results" / "zero_shot"
-SETS = ["bdd_d1_day_clear_val", "bdd_d2_night_val", "bdd_d3_rain_val", "cityscapes_val", "foggy_cityscapes_b002_val"]
+SETS = ["bdd_d1_day_clear_val", "bdd_d1_day_clear_city_val", "bdd_d2_night_val", "bdd_d3_rain_val", "bdd_d4_day_clear_highway_val", "cityscapes_val", "foggy_cityscapes_b002_val"]
 IMGSZ, SEED = 640, 0
 
 
