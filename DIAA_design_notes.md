@@ -170,7 +170,7 @@ Target venue: ICCV 2027 (~7 Mar 2027) — confirm.
 ## 6. Risks
 - Too small domain gap in BDD splits → zero-shot pilot in first two weeks; Foggy Cityscapes as fallback.
   **Happened (4 Dec):** rain/overcast had no gap → fallback applied, D3 = Foggy Cityscapes. Night gap is real. D4 (day/clear highway vs city) gap measured 11 Dec: −7.2 mAP@50 (L) → real, D4 kept (§2).
-- LoRA slows YOLO-World → benchmark FPS right after Phase 2.
+- LoRA slows YOLO-World → benchmark FPS right after Phase 2. **Closed (12 Dec):** merged adapter = 43.7 FPS, identical to the original (unmerged would be −24%), §13.
 - Forgetting still happens → valid finding; quantify and explain.
 - Two-step filter gives no gain → report in ablation; contribution 1 falls back to one-step score.
 
@@ -230,6 +230,8 @@ in DIAA, so the old-layout backup and pre-change deck copies were deleted 3 Dec)
   (yolov8{s,l,x}-worldv2.pt, copied from `../yolo_world_inference/`) — relative symlinks, git-ignored (`/data`, `/weights`
   anchored in `.gitignore` so the code package `diaa/data/` is NOT ignored). Datasets go in `../Data`, never in `diaa/data/`.
 - `DIAA_design_notes.md` — this file (single source of truth; keep it updated)
+- `docs/RUNBOOK.md` — step-by-step checklist (phases → steps → commands; done / problems / changes / next). Decisions stay
+  in this file; update the runbook whenever a step finishes.
 - `CLAUDE.md` — loads this file automatically in Claude Code
 - `../Data/` — the only data folder: working copy + weights + read-only `archives/` backup (see §2); restore steps in `../Data/README.md`.
 - Never copy company data (e.g. `../yolo_world_inference/`) into this repo.
@@ -350,6 +352,23 @@ references, appendix (Overleaf, GitHub, README, timeline breakdown). No screensh
   results (re-running one model keeps the others). `.venv` created (torch 2.15 cu132, ultralytics 8.4.226, peft, python-pptx).
 
 ## 12. Change log (what changed and why; newest first — add an entry for EVERY decision/change)
+- **15 Dec 2026 — `docs/RUNBOOK.md` added (user).** Why: one checklist showing what is done, what failed and what was changed,
+  and what comes next, step by step. It also lists open decisions for Phase 3/4 (rounds one-shot vs incremental, retrain per
+  round, curve domains, adapter choice at test time, new-adapter init). Notes remain the source of truth for decisions.
+- **12 Dec 2026 — Phase 2 complete; adapters are always merged for evaluation and deployment.** Why: FPS check (§13)
+  shows merged = original speed (43.7 FPS), unmerged = −24% at batch 1. The D2 night adapter (random 10%) gives +10.1 mAP@50
+  on D2 test (30.10 → 40.16). Risk §6 "LoRA slows YOLO-World" closed.
+- **11 Dec 2026 — Adapter settings FROZEN (user): lr 3e-3, 30 epochs, rank 8, α 16** (wd 1e-4, batch 16, AdamW, warm-up +
+  cosine, AMP, grad clip 10). Why: best on D1 dev; noise check (3 seeds) shows 3e-3 > 1e-3 by ~3 std on both metrics and 1e-2
+  is worse (§13). Stored in `configs/exp/adapter_frozen.yaml`; code defaults (`adapter_trainer.py`, `07_train_adapter.py`)
+  changed 1e-3 → 3e-3 to match. Used unchanged for D2–D4 and all methods. Next: step 3 = D2 night adapter, random 10%.
+- **11 Dec 2026 — D1 tuning done; provisional settings lr 3e-3, 30 epochs, rank 8, α 16.** Why: best mAP@50 on D1 dev
+  (46.84 vs zero-shot 38.38) in a one-factor-at-a-time search (§13). Not frozen yet: differences are ≤ 1.1 mAP from single
+  runs and the best lr is at the edge of the grid → user to decide on a noise / lr-edge check before freezing.
+- **11 Dec 2026 — Phase 2 starts on D1 (not D2).** Why: settings are tuned on the D1 dev split only (decision above), so
+  the first adapter runs must be on D1; D2 comes after the settings are frozen.
+- **11 Dec 2026 — YOLO-World-v2-L for all thesis experiments (user).** Why: +10 mAP@50 over S, only ~2 below X, 43 FPS at
+  batch 1 on the RTX 3060, X costs ~1.7× GPU time per image (batch 16) for ~2 mAP. Fits training in 12 GB easily.
 - **11 Dec 2026 — Git: result JSONs and our own logs now tracked; PPAL / E²OAL logs kept local.** User commented out the
   `*.json` / `*log` ignore rules (Phase 1 commit had left out zero_shot.json per-class AP, latency, weather breakdown,
   pools_summary, run logs; ~2 MB, all regenerable) and asked to keep `results/reproduced/**/*.log` out of GitHub.
@@ -382,3 +401,88 @@ references, appendix (Overleaf, GitHub, README, timeline breakdown). No screensh
 - **2 Dec 2026 — Roll number MSDS26069 → MSDS25069, email fixed** in proposal `.tex` and decks. Why: typo in old documents.
 - Earlier plan changes vs the proposal (two-step selection, PPAL baseline, 13-week timeline, 2–10% budgets): see §8.
 
+## 13. Phase 2 — LoRA adapters on the head (started 11 Dec 2026)
+**Step 1 DONE (11 Dec): adapter + training code, verified.**
+- Code: `diaa/models/lora.py` (own LoRAConv2d, add / freeze_bn / save / load / merge), `diaa/models/yolo_world.py` (load L
+  with fixed class prompts), `diaa/train/adapter_trainer.py` (training loop), `scripts/07_train_adapter.py` (random budget
+  from a pool, `--selftest`). Runs go to `runs/phase2/<name>/` (adapter.pt, result.json, train_list.txt); never overwritten.
+- Head of YOLO-World-v2-L = 6.0 M of 46.8 M params: box branch cv2 (0.86 M) + class-embedding branch cv3 (5.12 M) + cv4
+  contrastive head (BN + scale/bias). **LoRA on the 18 convs of cv2 + cv3**; cv4, backbone, neck, text features frozen.
+  Rank 8 → 290,304 adapter params = 0.62% of the model (≈ 1.2 MB per domain in fp32).
+- LoRA conv: A = k×k conv in→r (same stride/padding), B = 1×1 conv r→out, B zero-init (fresh adapter = exact no-op),
+  scale = α/r (default α = 16, r = 8). **Merged into the conv weights for evaluation/deployment → same architecture and
+  speed as the original model** (FPS check = step 4).
+- **All BatchNorm frozen (eval mode, stats never updated)** — otherwise training a domain would silently change the shared
+  model and cause forgetting.
+- Training: YOLO-World's own losses via Ultralytics v8DetectionLoss (cls BCE on region-text scores, CIoU, DFL; default
+  gains); fixed vocabulary = domain class names (not Ultralytics' multimodal random-negative text sampling); Ultralytics
+  default augmentation (mosaic off for the last 5 epochs); AdamW, 1-epoch linear warm-up + cosine, AMP fp16, grad clip 10.
+  Defaults (to be tuned on D1 dev): lr 1e-3, wd 1e-4, 30 epochs, batch 16, r 8, α 16.
+- Evaluation = merged copy of the model, same protocol as zero-shot (imgsz 640, FP16, conf 0.001, iou 0.7).
+- **Checks passed:** fresh adapter output == base (max diff 0); merged == unmerged (float64 rel diff 1e-8; fp32 ~1e-4 is
+  cuDNN TF32 rounding); adapter save/load round-trip exact; only the 36 LoRA tensors are trainable; after training, all 652
+  non-LoRA tensors incl. 208 BN running stats are bit-identical to the original; fresh-adapter eval on D1 test = 42.69 =
+  the Phase-1 zero-shot number (eval path correct).
+- **Zero-shot reference on the D1 dev split (500 img), L: mAP@50 38.38 / mAP@50:95 22.87** (the number tuning must beat).
+- Smoke run (64 img, 2 epochs): 38.65 / 22.44 on dev, peak GPU memory 1.4 GB at batch 16, ~1 s per iteration incl. data.
+
+**Step 2 DONE (11 Dec, 22:59): tuning on D1 dev** — `scripts/08_tune_d1.py` → `results/phase2/tuning_d1.{json,log}`, runs in
+`runs/phase2/tune_*`. Random selection (sel seed 0), one factor at a time, criterion = mAP@50 on D1 dev (zero-shot 38.38 / 22.87).
+| Stage | Setting (others fixed) | dev mAP@50 / @50:95 | Train min |
+|---|---|---|---|
+| 1 lr (r8, 30 ep, 615 img) | 3e-4 · 1e-3 · **3e-3** | 45.19 / 26.54 · 46.35 / 27.04 · **46.84** / 26.87 | 5.3 each |
+| 2 epochs (lr 3e-3) | 15 · **30** · 60 | 45.71 / 26.61 · **46.84** / 26.87 · 45.83 / 26.53 | 2.7 · 5.3 · 10.6 |
+| 3 rank (α = 2r) | 4 · **8** · 16 | 45.74 / 26.84 · **46.84** / 26.87 · 46.77 / 26.94 | 5.3 each |
+| 4 small budget (2% = 123 img) | best settings | 44.12 / 25.51 | 1.1 |
+**Provisional best: lr 3e-3, 30 epochs, rank 8, α 16** (wd 1e-4, batch 16, rest as step 1). Adapter at 10% = +8.5 mAP@50
+over zero-shot on dev; at 2% = +5.7. Peak GPU memory 1.55 GB. Caveats: (1) one seed per run → all settings lie within
+~1.1 mAP, probably near run-to-run noise, i.e. the adapter is NOT sensitive to these settings (good: robust); (2) best lr is
+at the top edge of the grid; (3) @50:95 is best at lr 1e-3 (27.04), not 3e-3. Not yet frozen — see change log.
+
+**Step 2b DONE (11 Dec, finished ~23:45): noise + lr-edge check** — `scripts/08_tune_d1.py --check` →
+`results/phase2/tuning_d1_check.{json,log}`. Same 615 images, 30 ep, rank 8; only the training seed changes.
+| lr | dev mAP@50 (seeds 0/1/2) | mean ± std | mAP@50:95 mean ± std |
+|---|---|---|---|
+| 1e-3 | 46.35 / 46.14 / 46.16 | 46.22 ± 0.12 | 26.89 ± 0.21 |
+| **3e-3** | 46.84 / 46.56 / 46.64 | **46.68 ± 0.14** | **27.10 ± 0.20** |
+| 1e-2 | 46.03 (seed 0) | – | 26.48 |
+→ **Training noise ≈ ±0.15 mAP@50** (std over seeds, same images). 3e-3 beats 1e-3 by 0.46 (~3 std) on BOTH metrics; 1e-2 is
+worse → 3e-3 is a real optimum, not a grid-edge artefact. Epoch/rank results re-read with this noise level: 15 / 60 epochs
+(−1.1 / −1.0) and rank 4 (−1.1) are really worse; rank 16 (−0.07) = rank 8 within noise → rank 8 (half the size) kept.
+Rule of thumb for later comparisons: differences < ~0.5 mAP@50 between single runs are noise; use ≥ 3 seeds when it matters.
+**Settings FROZEN (11 Dec, user)** → `configs/exp/adapter_frozen.yaml`. Step 3 (D2 night adapter, random 10% = 2,803 img,
+test once on D2 test, zero-shot reference 30.10 / 17.65) started 12 Dec → `runs/phase2/d2_night_rand2803_frozen_s0/`,
+log `results/phase2/d2_night_rand10.log`.
+
+**Step 3 DONE (12 Dec): D2 night adapter, random 10% (2,803 img), frozen settings, tested once on D2 test (3,929 img).**
+Result copied to `results/phase2/d2_night_rand10_result.json`. Train 23.8 min, peak GPU 1.5 GB.
+**D2 test mAP@50 30.10 → 40.16 (+10.1); mAP@50:95 17.65 → 22.00 (+4.4).** Night gap vs D1 city zero-shot (42.69) shrinks
+from −12.6 to −2.5. Per class AP@50 (zero-shot → adapter): rider 6.3 → 31.1 (+24.8, the "rider never detected" failure is
+largely fixed), traffic light 15.1 → 36.5 (+21.5), traffic sign +14.3, car +12.9, person +10.2, truck +9.9, bus +4.3,
+motorcycle +2.2, bicycle +0.9, train 0.4 → 0.1 (30 train boxes in the pool: noise). Biggest gains = classes that were
+worst at night zero-shot (small lights/signs, ambiguous rider prompt). Single run (seed 0); noise ≈ ±0.15 on D1 dev.
+Next: step 4 = FPS (original vs adapter unmerged vs merged).
+
+**Step 4 DONE (12 Dec): FPS with adapter** — `scripts/09_fps_adapter.py` → `results/phase2/fps_adapter.{json,log}`. Same
+protocol as Phase 1 (FP16, 640×640, forward only), D2 adapter, median of 5 interleaved repeats:
+| Variant | Batch-1 latency | Batch-16 GPU throughput | Params |
+|---|---|---|---|
+| Original L (fused) | 22.89 ms = **43.7 FPS** | 11.84 ms/img = 84.5 img/s | 46.81 M |
+| Adapter unmerged (side branch) | 28.29 ms = 35.4 FPS (**+23.6%**) | 12.63 ms/img (+6.7%) | 47.10 M |
+| **Adapter merged (DIAA)** | 22.88 ms = **43.7 FPS (±0%)** | 11.83 ms/img (±0%) | 46.81 M |
+→ **Risk "LoRA slows YOLO-World" closed: merged adapter = zero speed cost and zero extra parameters**; a naive unmerged
+adapter would cost 24% latency at batch 1 (extra branch + 18 head Conv+BN left unfused; the VM is launch-bound at batch 1,
+so extra small kernels hurt latency more than throughput). Merged vs unmerged output in fp16: max rel diff 1.6e-3 (fp16
+rounding). Original matches Phase 1 (23.3 ms, ±5% noise).
+**PHASE 2 COMPLETE (12 Dec 2026, planned 15–28 Dec → ~2 weeks ahead).** Next: Phase 3 (pilot on D2 night with one-step
+score, then the two-step active loop).
+
+**D3 pipeline check (14 Dec): PASSED.** Foggy Cityscapes (8 classes, PNG 2048×1024) runs end to end with the frozen settings.
+Random 2% = 60 img, 4 it/epoch → only 120 updates, 0.6 min; tested once on foggy val (500) → `results/phase2/d3_fog_rand2_result.json`.
+**mAP@50 35.42 → 36.73 (+1.3); mAP@50:95 23.22 → 22.77 (−0.5).** Per class AP@50: rider +18.8, person +7.9, motorcycle +6.4,
+car +5.1, bicycle −0.9, truck −3.9, bus −10.7, train −12.1. Boxes in the 60 images: person 402, car 486, bicycle 69, rider 30,
+motorcycle 19, **truck 7, bus 3, train 2** → the classes that DROP are exactly those with almost no labels: with so few
+examples the adapter shifts their scores and loses some zero-shot knowledge ("rare-class forgetting" inside a domain).
+Points for Phase 3/thesis: (1) at tiny budgets class balance of the selected set matters → argument for active selection
+over random (random picks almost no truck/bus/train); (2) fixed 30 epochs = very few updates for tiny budgets (D3 2%: 120,
+D1 2%: 240) — may under-train; observation only, settings stay frozen. Single run, no conclusions on D3 gains yet.

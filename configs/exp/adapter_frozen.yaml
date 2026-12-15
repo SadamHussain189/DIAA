@@ -1,0 +1,17 @@
+# LoRA adapter settings, FROZEN 11 Dec 2026 after tuning on the D1 dev split (design notes §13).
+# Used unchanged for D2, D3, D4 and for every selection method. Code defaults (diaa/train/adapter_trainer.py) match this.
+model: yolov8l-worldv2          # YOLO-World-v2-L
+lora_targets: [cv2, cv3]        # 18 head convs; backbone, neck, text features, cv4, all BatchNorm frozen
+rank: 8
+alpha: 16
+lr: 3.0e-3                      # AdamW; 1-epoch linear warm-up + cosine
+weight_decay: 1.0e-4
+epochs: 30                      # mosaic off for the last 5
+batch: 16
+imgsz: 640
+amp: fp16
+grad_clip: 10.0
+tuning_evidence:
+  dev_mAP50_10pct: "46.68 +- 0.14 (3 seeds) vs zero-shot 38.38"
+  dev_mAP50_2pct: 44.12
+  training_noise_std_mAP50: 0.14

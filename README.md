@@ -22,8 +22,8 @@ forgetting, and its speed (FPS) is measured as well.
 | Phase | Dates | Status |
 |---|---|---|
 | 1. Data pipeline + zero-shot baselines | 1–14 Dec 2026 | ✅ done (11 Dec) |
-| 2. LoRA adapters on the heads + FPS check | 15–28 Dec 2026 | ⏳ next |
-| 3. Two-step active loop + label-efficiency curves | 29 Dec 2026 – 18 Jan 2027 | ☐ |
+| 2. LoRA adapters on the heads + FPS check | 15–28 Dec 2026 | ✅ done (12 Dec) |
+| 3. Two-step active loop + label-efficiency curves | 29 Dec 2026 – 18 Jan 2027 | ⏳ next |
 | 4. All domains in order, forgetting, ablations | 19 Jan – 8 Feb 2027 | ☐ |
 | 5. Paper drafting + final results | 26 Jan – 15 Feb 2027 | ☐ |
 | 6. Supervisor review and polish | 16–28 Feb 2027 | ☐ |
@@ -113,8 +113,12 @@ Run from the repository root, in this order:
 | 4 | `python scripts/04_plots.py` | result plots → `results/figures/` | |
 | 5 | `python scripts/05_extra_analysis.py` | per-weather breakdown and latency → `results/zero_shot/` | |
 | 6 | `python scripts/06_build_train_pools.py` | training pools, D1 dev split, budget sizes → `configs/splits/` | ~5 min |
+| 7 | `python scripts/07_train_adapter.py --selftest` | checks the adapter maths (no-op, merge, save/load) | ~1 min |
+| 8 | `python scripts/08_tune_d1.py` then `--check` | tunes the adapter on the D1 dev split, then a seed-noise check → `results/phase2/` | ~2 h |
+| 9 | `python scripts/07_train_adapter.py --pool bdd_d2_night_pool --budget 10 --val bdd_d2_night_val` | D2 night adapter on a random 10% | ~25 min |
+| 10 | `python scripts/09_fps_adapter.py` | speed: original vs adapter unmerged vs merged → `results/phase2/` | ~12 min |
 
-_Training and active-learning steps will be added here as each phase is completed._
+_Active-learning steps will be added here in Phase 3._
 
 ---
 
@@ -155,7 +159,31 @@ mostly from smaller, more distant objects and a different class mix (person and 
 | PPAL (CVPR 2024) | RetinaNet R-50 + FPN, VOC 07+12, 7 rounds, 5% → 20% labels | mAP@50 43.9 → 69.2 (~17.5 h) |
 | E²OAL (CVPR 2026) | CIFAR-10, 2 / 3 / 4 known classes, 11 rounds | accuracy 98.75 / 98.17 / 95.50%; query precision 0.63 / 0.69 / 0.63 |
 
-_LoRA, active-learning and forgetting results will be added phase by phase._
+### LoRA adapter on the detection head (Phase 2)
+
+One adapter per domain on the 18 conv layers of the YOLO-World-v2-L head (rank 8, 0.29 M parameters = 0.6% of the
+model, about 1.2 MB per domain). Backbone, neck, text features and all BatchNorm layers stay frozen (checked: after
+training, every non-adapter weight is bit-identical). Settings were tuned once on the D1 dev split and then frozen:
+learning rate 3e-3, 30 epochs, rank 8, α 16 (`configs/exp/adapter_frozen.yaml`).
+
+| Experiment (random image selection) | Zero-shot | With adapter |
+|---|---|---|
+| D1 dev, 10% labels (615 img), 3 seeds | 38.4 | **46.7 ± 0.1** |
+| D1 dev, 2% labels (123 img) | 38.4 | **44.1** |
+| **D2 night test, 10% labels (2,803 img)** | 30.1 | **40.2** |
+
+mAP@50. The biggest night gains are on the classes that were worst before: rider 6 → 31, traffic light 15 → 37.
+
+**Speed (RTX 3060, FP16, 640 × 640, forward only):** the adapter is merged into the conv weights before inference, so the
+deployed model has exactly the original architecture.
+
+| Variant | Batch-1 latency | Batch-16 throughput |
+|---|---|---|
+| Original YOLO-World-v2-L | 22.9 ms (43.7 FPS) | 84.5 img/s |
+| Adapter not merged | 28.3 ms (35.4 FPS) | 79.2 img/s |
+| **Adapter merged (DIAA)** | **22.9 ms (43.7 FPS)** | **84.5 img/s** |
+
+_Active-learning and forgetting results will be added in Phases 3 and 4._
 
 ---
 

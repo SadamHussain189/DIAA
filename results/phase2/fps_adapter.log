@@ -1,0 +1,11 @@
+/home/devops/devops/sadam/DIAA/.venv/lib/python3.12/site-packages/torch/jit/_serialization.py:176: FutureWarning: `torch.jit.load` is deprecated. Please switch to `torch.export`.
+  warnings.warn(
+repeat 1: original 23.02/11.86 ms  unmerged 28.47/12.62 ms  merged 23.01/11.82 ms
+repeat 2: original 23.03/11.82 ms  unmerged 28.58/12.63 ms  merged 22.98/11.83 ms
+repeat 3: original 22.89/11.84 ms  unmerged 28.29/12.63 ms  merged 22.88/11.83 ms
+repeat 4: original 22.88/11.84 ms  unmerged 27.61/12.63 ms  merged 21.60/11.84 ms
+repeat 5: original 21.63/11.84 ms  unmerged 26.77/12.64 ms  merged 21.52/11.84 ms
+{"variant": "original", "b1_ms": 22.89, "b1_fps": 43.7, "b16_ms_per_img": 11.84, "b16_img_per_s": 84.5, "params": 46807922}
+{"variant": "unmerged", "b1_ms": 28.29, "b1_fps": 35.4, "b16_ms_per_img": 12.63, "b16_img_per_s": 79.2, "params": 47100146}
+{"variant": "merged", "b1_ms": 22.88, "b1_fps": 43.7, "b16_ms_per_img": 11.83, "b16_img_per_s": 84.5, "params": 46807922}
+SUMMARY {"unmerged_vs_original_b1_pct": 23.6, "unmerged_vs_original_b16_pct": 6.7, "merged_vs_original_b1_pct": -0.0, "merged_vs_original_b16_pct": -0.1, "merged_vs_unmerged_output_max_rel_diff_fp16": 0.0015673980815336108}
